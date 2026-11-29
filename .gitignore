@@ -14,6 +14,8 @@ _deps/
 
 # Python environments & caches
 .venv/
+.python/
+.uv-cache/
 venv/
 __pycache__/
 *.py[cod]
