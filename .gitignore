@@ -1,0 +1,47 @@
+# Build artifacts
+build/
+out/
+cmake-build-*/
+_deps/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.pyd
+*.dll
+*.exe
+
+# Python environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Training runs, checkpoints & large binary artifacts
+runs/
+checkpoints/
+datasets/
+*.pt
+*.pth
+*.npz
+*.h5
+*.hdf5
+*.onnx
+!python/tests/fixtures/*.onnx
+
+# Prebuilt third-party SDK downloads (e.g. ONNX Runtime C++)
+third_party/
+
+# IDE & OS metadata
+.vscode/
+.idea/
+.vs/
+*.sln
+*.vcxproj*
+.DS_Store
+Thumbs.db
