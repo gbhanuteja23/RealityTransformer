@@ -1,0 +1,12 @@
+# PBR Showcase Area Light Softboxes
+newmtl KeySoftbox
+Kd 1.00 1.00 1.00
+Pr 1.00
+Pm 0.00
+Ke 10.00 9.20 8.00
+
+newmtl RimSoftbox
+Kd 1.00 1.00 1.00
+Pr 1.00
+Pm 0.00
+Ke 4.50 6.80 10.50

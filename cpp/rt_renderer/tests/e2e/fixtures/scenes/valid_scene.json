@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "engine": "RealityTransformer",
+  "camera": {
+    "position": [0.0, 1.5, 4.0],
+    "yaw": -90.0,
+    "pitch": -10.0,
+    "fov": 45.0,
+    "near": 0.05,
+    "far": 100.0,
+    "moveSpeed": 3.5,
+    "boostMultiplier": 3.0,
+    "sensitivity": 0.12,
+    "viewportWidth": 640,
+    "viewportHeight": 480
+  },
+  "environment": {
+    "type": "ProceduralSky",
+    "skyZenithColor": [0.15, 0.35, 0.70],
+    "skyHorizonColor": [0.75, 0.85, 0.95],
+    "groundColor": [0.12, 0.11, 0.10],
+    "intensity": 1.0
+  },
+  "materials": [
+    {
+      "name": "FixtureMatte",
+      "albedo": [0.7, 0.25, 0.25],
+      "roughness": 0.85,
+      "metallic": 0.0,
+      "ior": 1.5,
+      "transmission": 0.0,
+      "emissionColor": [0.0, 0.0, 0.0],
+      "emissionStrength": 0.0,
+      "absorptionDensity": 0.0,
+      "flags": 0
+    },
+    {
+      "name": "FixtureGlass",
+      "albedo": [0.95, 0.98, 1.0],
+      "roughness": 0.02,
+      "metallic": 0.0,
+      "ior": 1.5,
+      "transmission": 1.0,
+      "emissionColor": [0.0, 0.0, 0.0],
+      "emissionStrength": 0.0,
+      "absorptionDensity": 0.05,
+      "flags": 0
+    },
+    {
+      "name": "FixtureLight",
+      "albedo": [1.0, 1.0, 1.0],
+      "roughness": 1.0,
+      "metallic": 0.0,
+      "ior": 1.5,
+      "transmission": 0.0,
+      "emissionColor": [1.0, 0.95, 0.85],
+      "emissionStrength": 8.0,
+      "absorptionDensity": 0.0,
+      "flags": 0
+    }
+  ],
+  "meshes": [
+    {
+      "name": "CubeSubmesh0",
+      "sourceType": "ModelFile",
+      "sourcePath": "../obj/valid_cube.obj",
+      "submeshIndex": 0,
+      "defaultMaterialIndex": 0
+    },
+    {
+      "name": "FixtureSphere",
+      "sourceType": "ProceduralSphere",
+      "radius": 0.4,
+      "stacks": 16,
+      "slices": 24,
+      "defaultMaterialIndex": 1
+    }
+  ],
+  "entities": [
+    {
+      "name": "RootCube",
+      "parent": -1,
+      "visible": true,
+      "meshIndex": 0,
+      "materialIndex": 0,
+      "transform": {
+        "position": [0.0, 0.5, 0.0],
+        "rotationEulerDeg": [0.0, 30.0, 0.0],
+        "scale": [1.0, 1.0, 1.0]
+      }
+    },
+    {
+      "name": "ChildSphere",
+      "parent": 0,
+      "visible": true,
+      "meshIndex": 1,
+      "materialIndex": 1,
+      "transform": {
+        "position": [0.0, 1.0, 0.0],
+        "rotationEulerDeg": [0.0, 0.0, 0.0],
+        "scale": [1.0, 1.0, 1.0]
+      }
+    }
+  ]
+}

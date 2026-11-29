@@ -1,0 +1,18 @@
+# PBR Showcase Pedestal & Studio Floor
+newmtl StudioFloor
+Kd 0.22 0.23 0.26
+Pr 0.72
+Pm 0.00
+Ni 1.50
+
+newmtl PedestalBasalt
+Kd 0.14 0.15 0.18
+Pr 0.35
+Pm 0.00
+Ni 1.50
+
+newmtl PedestalBrass
+Kd 0.92 0.74 0.34
+Pr 0.20
+Pm 1.00
+Ni 1.50

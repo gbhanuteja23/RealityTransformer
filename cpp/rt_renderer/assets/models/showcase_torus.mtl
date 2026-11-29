@@ -1,0 +1,6 @@
+# PBR Showcase Brushed Gold Torus
+newmtl BrushedGold
+Kd 0.96 0.78 0.36
+Pr 0.12
+Pm 1.00
+Ni 1.50

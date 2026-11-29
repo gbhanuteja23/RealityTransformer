@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "engine": "RealityTransformer",
+  "entities": [
+    {
+      "name": "NodeA",
+      "parent": 1,
+      "visible": true,
+      "meshIndex": -1,
+      "materialIndex": -1
+    },
+    {
+      "name": "NodeB",
+      "parent": 0,
+      "visible": true,
+      "meshIndex": -1,
+      "materialIndex": -1
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+# PBR Showcase Crystal Glass Chalice (Tr without d avoids tinyobjloader warning)
+newmtl CrystalGlass
+Kd 0.96 0.99 1.00
+Pr 0.015
+Pm 0.00
+Ni 1.52
+Tr 1.00
+Tf 0.94 0.98 0.99

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "engine": "RealityTransformer",
+  "materials": [
+    {
+      "name": "Mat0",
+      "albedo": [0.5, 0.5, 0.5]
+    }
+  ],
+  "meshes": [],
+  "entities": [
+    {
+      "name": "BadEntity",
+      "parent": -1,
+      "visible": true,
+      "meshIndex": 99,
+      "materialIndex": 0,
+      "transform": {
+        "position": [1.0, "bad"]
+      }
+    }
+  ]
+}

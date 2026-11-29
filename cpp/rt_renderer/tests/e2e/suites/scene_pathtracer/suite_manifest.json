@@ -1,0 +1,821 @@
+{
+  "suite": "scene_pathtracer",
+  "milestone": "E2E-2",
+  "description": "Scene, Assets, Camera & Path Tracer Core E2E suite covering F6 (Scene Graph), F7 (Camera), F8 (Materials & Meshes), F9 (Loaders & Serializer), F10 (Built-in Scenes), F12 (SAH BVH), F13 (GPU Compute Path Tracer), F14 (Progressive Accumulation), and F15 (3-Pass A-Trous Denoiser).",
+  "features": [
+    "F6",
+    "F7",
+    "F8",
+    "F9",
+    "F10",
+    "F12",
+    "F13",
+    "F14",
+    "F15"
+  ],
+  "summary": {
+    "total_tests": 91,
+    "tier1_count": 45,
+    "tier2_count": 46,
+    "per_feature": {
+      "F6": {
+        "tier1": 5,
+        "tier2": 5
+      },
+      "F7": {
+        "tier1": 5,
+        "tier2": 5
+      },
+      "F8": {
+        "tier1": 5,
+        "tier2": 5
+      },
+      "F9": {
+        "tier1": 5,
+        "tier2": 5
+      },
+      "F10": {
+        "tier1": 5,
+        "tier2": 5
+      },
+      "F12": {
+        "tier1": 5,
+        "tier2": 5
+      },
+      "F13": {
+        "tier1": 5,
+        "tier2": 6
+      },
+      "F14": {
+        "tier1": 5,
+        "tier2": 5
+      },
+      "F15": {
+        "tier1": 5,
+        "tier2": 5
+      }
+    }
+  },
+  "modules": [
+    "test_f6_scene_graph.py",
+    "test_f7_camera.py",
+    "test_f8_material_mesh.py",
+    "test_f9_loaders_serializer.py",
+    "test_f10_builtin_scenes.py",
+    "test_f12_bvh_builder.py",
+    "test_f13_pathtracer_kernel.py",
+    "test_f14_accumulation.py",
+    "test_f15_atrous_denoiser.py"
+  ],
+  "cpp_targets": [
+    {
+      "target": "scene_contract_test",
+      "requires_targets": [
+        "RealityTransformerScene",
+        "RealityTransformerRHI",
+        "RealityTransformerCore"
+      ],
+      "feature": "F6-F10"
+    },
+    {
+      "target": "pathtracer_contract_test",
+      "requires_targets": [
+        "RealityTransformerPathTracer",
+        "RealityTransformerScene",
+        "RealityTransformerRHI",
+        "RealityTransformerCore"
+      ],
+      "feature": "F12-F15"
+    }
+  ],
+  "tests": [
+    {
+      "id": "F6_T1_01",
+      "tier": 1,
+      "feature": "F6",
+      "title": "Transform TRS produces exact local/world and normal matrices",
+      "module": "test_f6_scene_graph.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F6_T1_02",
+      "tier": 1,
+      "feature": "F6",
+      "title": "3-level parent-child-grandchild hierarchy propagates world transforms",
+      "module": "test_f6_scene_graph.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F6_T1_03",
+      "tier": 1,
+      "feature": "F6",
+      "title": "Transform dirty-flag caching skips clean updates and propagates parent edits",
+      "module": "test_f6_scene_graph.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F6_T1_04",
+      "tier": 1,
+      "feature": "F6",
+      "title": "Transform::SetFromMatrix round-trips TRS and negative-scale mirror matrices",
+      "module": "test_f6_scene_graph.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F6_T1_05",
+      "tier": 1,
+      "feature": "F6",
+      "title": "Entity creation, Translate/Rotate, reparenting and unparenting update state cleanly",
+      "module": "test_f6_scene_graph.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F6_T2_01",
+      "tier": 2,
+      "feature": "F6",
+      "title": "Self-parenting and cyclic hierarchies rejected without corrupting links",
+      "module": "test_f6_scene_graph.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F6_T2_02",
+      "tier": 2,
+      "feature": "F6",
+      "title": "Out-of-range entity and parent indices rejected safely",
+      "module": "test_f6_scene_graph.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F6_T2_03",
+      "tier": 2,
+      "feature": "F6",
+      "title": "Singular zero-scale transform falls back normal matrix without NaN/Inf",
+      "module": "test_f6_scene_graph.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F6_T2_04",
+      "tier": 2,
+      "feature": "F6",
+      "title": "Zero quaternion SetRotation and Rotate normalize cleanly without NaN",
+      "module": "test_f6_scene_graph.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F6_T2_05",
+      "tier": 2,
+      "feature": "F6",
+      "title": "Scene::Clear resets state cleanly and invalid_cycle.json is rejected",
+      "module": "test_f6_scene_graph.py",
+      "target_guard": "target:scene_contract_test + tests/e2e/fixtures/scenes/invalid_cycle.json"
+    },
+    {
+      "id": "F7_T1_01",
+      "tier": 1,
+      "feature": "F7",
+      "title": "Camera view/proj/invView/invProj inverses and LookAt forward alignment",
+      "module": "test_f7_camera.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F7_T1_02",
+      "tier": 1,
+      "feature": "F7",
+      "title": "Camera dirty-flag lifecycle and setter invalidation",
+      "module": "test_f7_camera.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F7_T1_03",
+      "tier": 1,
+      "feature": "F7",
+      "title": "Synthetic Input WASD+QE fly movement updates position and dirty flag",
+      "module": "test_f7_camera.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F7_T1_04",
+      "tier": 1,
+      "feature": "F7",
+      "title": "Right-click mouse look captures cursor, updates yaw/pitch, and marks dirty",
+      "module": "test_f7_camera.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F7_T1_05",
+      "tier": 1,
+      "feature": "F7",
+      "title": "SetViewportSize updates aspect ratio/projection and ignores identical size",
+      "module": "test_f7_camera.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F7_T2_01",
+      "tier": 2,
+      "feature": "F7",
+      "title": "Zero viewport dimensions ignored safely without NaN/Inf projection",
+      "module": "test_f7_camera.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F7_T2_02",
+      "tier": 2,
+      "feature": "F7",
+      "title": "Pitch clamped strictly to [-89, 89] degrees under extreme setter/mouse look",
+      "module": "test_f7_camera.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F7_T2_03",
+      "tier": 2,
+      "feature": "F7",
+      "title": "FOV [15, 110] and Near/Far boundary clamping maintain finite projection",
+      "module": "test_f7_camera.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F7_T2_04",
+      "tier": 2,
+      "feature": "F7",
+      "title": "Degenerate LookAt(p, p), dt=0, and unfocused viewport behave safely",
+      "module": "test_f7_camera.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F7_T2_05",
+      "tier": 2,
+      "feature": "F7",
+      "title": "Scroll splits FOV zoom (dirty) vs RMB speed adjustment (non-dirty)",
+      "module": "test_f7_camera.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F8_T1_01",
+      "tier": 1,
+      "feature": "F8",
+      "title": "Material PBR properties and IsEmissive contract",
+      "module": "test_f8_material_mesh.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F8_T1_02",
+      "tier": 1,
+      "feature": "F8",
+      "title": "Vertex 32B layout and Mesh::CreateUVSphere geometry/bounds",
+      "module": "test_f8_material_mesh.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F8_T1_03",
+      "tier": 1,
+      "feature": "F8",
+      "title": "Mesh::ComputeBounds produces tight AABB min/max/Center/Extent",
+      "module": "test_f8_material_mesh.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F8_T1_04",
+      "tier": 1,
+      "feature": "F8",
+      "title": "Mesh GPU upload, dirty re-upload, and ReleaseGPU preserve clean GL state",
+      "module": "test_f8_material_mesh.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F8_T1_05",
+      "tier": 1,
+      "feature": "F8",
+      "title": "Mesh copy semantics deep-copy CPU buffers without double-freeing GPU handles",
+      "module": "test_f8_material_mesh.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F8_T2_01",
+      "tier": 2,
+      "feature": "F8",
+      "title": "Empty Mesh returns invalid AABB, 0 triangles, and false UploadToGPU cleanly",
+      "module": "test_f8_material_mesh.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F8_T2_02",
+      "tier": 2,
+      "feature": "F8",
+      "title": "Degenerate CreateUVSphere inputs (radius<=0, stacks=0, slices=0) clamp safely",
+      "module": "test_f8_material_mesh.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F8_T2_03",
+      "tier": 2,
+      "feature": "F8",
+      "title": "Boundary/invalid Material values and NaN JSON rejection behave safely",
+      "module": "test_f8_material_mesh.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F8_T2_04",
+      "tier": 2,
+      "feature": "F8",
+      "title": "Unaligned index count and OOB index do not crash GetTriangleCount or UploadToGPU",
+      "module": "test_f8_material_mesh.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F8_T2_05",
+      "tier": 2,
+      "feature": "F8",
+      "title": "Invalid AABB Expand is a no-op and Center/Extent return finite zero",
+      "module": "test_f8_material_mesh.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene)"
+    },
+    {
+      "id": "F9_T1_01",
+      "tier": 1,
+      "feature": "F9",
+      "title": "ModelLoader::LoadObj loads valid_cube.obj/.mtl with 12 tris, 2 mats & transform",
+      "module": "test_f9_loaders_serializer.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + tests/e2e/fixtures/"
+    },
+    {
+      "id": "F9_T1_02",
+      "tier": 1,
+      "feature": "F9",
+      "title": "ModelLoader::LoadGltf/LoadModel loads valid_triangle.gltf with PBR & TRS",
+      "module": "test_f9_loaders_serializer.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + tests/e2e/fixtures/"
+    },
+    {
+      "id": "F9_T1_03",
+      "tier": 1,
+      "feature": "F9",
+      "title": "SceneSerializer SaveToFile/LoadFromFile round-trips full scene hierarchy",
+      "module": "test_f9_loaders_serializer.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + tests/e2e/fixtures/"
+    },
+    {
+      "id": "F9_T1_04",
+      "tier": 1,
+      "feature": "F9",
+      "title": "SceneSerializer loads valid_scene.json resolving relative OBJ & ProceduralSphere",
+      "module": "test_f9_loaders_serializer.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + tests/e2e/fixtures/"
+    },
+    {
+      "id": "F9_T1_05",
+      "tier": 1,
+      "feature": "F9",
+      "title": "LoadTextureSafe loads checker_4x4.png under GL 4.6 and SerializeToString works",
+      "module": "test_f9_loaders_serializer.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + tests/e2e/fixtures/"
+    },
+    {
+      "id": "F9_T2_01",
+      "tier": 2,
+      "feature": "F9",
+      "title": "Missing model files and unsupported extensions (.xyz/.glb) fail cleanly",
+      "module": "test_f9_loaders_serializer.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + tests/e2e/fixtures/"
+    },
+    {
+      "id": "F9_T2_02",
+      "tier": 2,
+      "feature": "F9",
+      "title": "LoadObj recovers gracefully on missing_mtl_ref.obj with fallback material",
+      "module": "test_f9_loaders_serializer.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + tests/e2e/fixtures/"
+    },
+    {
+      "id": "F9_T2_03",
+      "tier": 2,
+      "feature": "F9",
+      "title": "Corrupt/malformed OBJ and invalid glTF fail cleanly without segfault/OOB",
+      "module": "test_f9_loaders_serializer.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + tests/e2e/fixtures/"
+    },
+    {
+      "id": "F9_T2_04",
+      "tier": 2,
+      "feature": "F9",
+      "title": "SceneSerializer rejects corrupt JSON, cycles, and OOB indices transactionally",
+      "module": "test_f9_loaders_serializer.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + tests/e2e/fixtures/"
+    },
+    {
+      "id": "F9_T2_05",
+      "tier": 2,
+      "feature": "F9",
+      "title": "Missing JSON, unwritable SaveToFile path, and missing PNG fail cleanly",
+      "module": "test_f9_loaders_serializer.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + tests/e2e/fixtures/"
+    },
+    {
+      "id": "F10_T1_01",
+      "tier": 1,
+      "feature": "F10",
+      "title": "BuiltinScenes::LoadCornellBox creates walls, ceiling light, and 3 spheres",
+      "module": "test_f10_builtin_scenes.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + assets/models/"
+    },
+    {
+      "id": "F10_T1_02",
+      "tier": 1,
+      "feature": "F10",
+      "title": "Cornell Box material contract (mirror, glass IOR 1.5, rough dielectric, light)",
+      "module": "test_f10_builtin_scenes.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + assets/models/"
+    },
+    {
+      "id": "F10_T1_03",
+      "tier": 1,
+      "feature": "F10",
+      "title": "BuiltinScenes::LoadPBRShowcase loads 5 OBJ/MTL assets, area lights & sky",
+      "module": "test_f10_builtin_scenes.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + assets/models/"
+    },
+    {
+      "id": "F10_T1_04",
+      "tier": 1,
+      "feature": "F10",
+      "title": "Repository assets/models/ contains all 5 valid PBR Showcase .obj/.mtl pairs",
+      "module": "test_f10_builtin_scenes.py",
+      "target_guard": "assets/models/"
+    },
+    {
+      "id": "F10_T1_05",
+      "tier": 1,
+      "feature": "F10",
+      "title": "Both showcase scenes have finite camera/bounds and pass SceneSerializer round-trip",
+      "module": "test_f10_builtin_scenes.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + assets/models/"
+    },
+    {
+      "id": "F10_T2_01",
+      "tier": 2,
+      "feature": "F10",
+      "title": "LoadPBRShowcase with nonexistent assetsRoot returns false preserving scene",
+      "module": "test_f10_builtin_scenes.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + assets/models/"
+    },
+    {
+      "id": "F10_T2_02",
+      "tier": 2,
+      "feature": "F10",
+      "title": "LoadPBRShowcase with partial/corrupt models dir fails without partial mutation",
+      "module": "test_f10_builtin_scenes.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + assets/models/"
+    },
+    {
+      "id": "F10_T2_03",
+      "tier": 2,
+      "feature": "F10",
+      "title": "Repeated switching between CornellBox and PBRShowcase leaks zero stale entities",
+      "module": "test_f10_builtin_scenes.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + assets/models/"
+    },
+    {
+      "id": "F10_T2_04",
+      "tier": 2,
+      "feature": "F10",
+      "title": "Loading showcase into dirty pre-populated scene clears prior state cleanly",
+      "module": "test_f10_builtin_scenes.py",
+      "target_guard": "target:scene_contract_test (RealityTransformerScene) + assets/models/"
+    },
+    {
+      "id": "F10_T2_05",
+      "tier": 2,
+      "feature": "F10",
+      "title": "CLI invalid --scene name exits non-zero cleanly (PENDING_TARGET until M5)",
+      "module": "test_f10_builtin_scenes.py",
+      "target_guard": "binary:RealityTransformer (M5 CLI --scene)"
+    },
+    {
+      "id": "F12_T1_01",
+      "tier": 1,
+      "feature": "F12",
+      "title": "BVHBuilder builds valid binary BVH and area lights for Cornell Box",
+      "module": "test_f12_bvh_builder.py",
+      "target_guard": "target:pathtracer_contract_test (RealityTransformerPathTracer)"
+    },
+    {
+      "id": "F12_T1_02",
+      "tier": 1,
+      "feature": "F12",
+      "title": "Strict AABB enclosure and exact single-visit triangle coverage invariant",
+      "module": "test_f12_bvh_builder.py",
+      "target_guard": "target:pathtracer_contract_test (RealityTransformerPathTracer)"
+    },
+    {
+      "id": "F12_T1_03",
+      "tier": 1,
+      "feature": "F12",
+      "title": "World-space transform flattening and negative-scale winding flip",
+      "module": "test_f12_bvh_builder.py",
+      "target_guard": "target:pathtracer_contract_test (RealityTransformerPathTracer)"
+    },
+    {
+      "id": "F12_T1_04",
+      "tier": 1,
+      "feature": "F12",
+      "title": "Emissive light extraction (area, selectionPdf sum==1, triangle lightID)",
+      "module": "test_f12_bvh_builder.py",
+      "target_guard": "target:pathtracer_contract_test (RealityTransformerPathTracer)"
+    },
+    {
+      "id": "F12_T1_05",
+      "tier": 1,
+      "feature": "F12",
+      "title": "PBR Showcase SAH BVH build stats (>1000 tris, non-trivial depth <=64)",
+      "module": "test_f12_bvh_builder.py",
+      "target_guard": "target:pathtracer_contract_test (RealityTransformerPathTracer)"
+    },
+    {
+      "id": "F12_T2_01",
+      "tier": 2,
+      "feature": "F12",
+      "title": "Empty scene builds cleanly with zero triangles/nodes/depth/lights",
+      "module": "test_f12_bvh_builder.py",
+      "target_guard": "target:pathtracer_contract_test (RealityTransformerPathTracer)"
+    },
+    {
+      "id": "F12_T2_02",
+      "tier": 2,
+      "feature": "F12",
+      "title": "Degenerate and collinear triangles skipped cleanly while valid tris indexed",
+      "module": "test_f12_bvh_builder.py",
+      "target_guard": "target:pathtracer_contract_test + tests/e2e/fixtures/obj/degenerate_collinear.obj"
+    },
+    {
+      "id": "F12_T2_03",
+      "tier": 2,
+      "feature": "F12",
+      "title": "Invisible, out-of-range, and singular zero-scale entities skipped safely",
+      "module": "test_f12_bvh_builder.py",
+      "target_guard": "target:pathtracer_contract_test (RealityTransformerPathTracer)"
+    },
+    {
+      "id": "F12_T2_04",
+      "tier": 2,
+      "feature": "F12",
+      "title": "Coincident-centroid stress test (16 overlapping tris) terminates cleanly",
+      "module": "test_f12_bvh_builder.py",
+      "target_guard": "target:pathtracer_contract_test (RealityTransformerPathTracer)"
+    },
+    {
+      "id": "F12_T2_05",
+      "tier": 2,
+      "feature": "F12",
+      "title": "Extreme BVHBuildSettings (sahBins=1/128, maxDepth=4) clamp and bound depth",
+      "module": "test_f12_bvh_builder.py",
+      "target_guard": "target:pathtracer_contract_test (RealityTransformerPathTracer)"
+    },
+    {
+      "id": "F13_T1_01",
+      "tier": 1,
+      "feature": "F13",
+      "title": "Cornell Box GPU compute render produces valid non-uniform HDR & G-buffers",
+      "module": "test_f13_pathtracer_kernel.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F13_T1_02",
+      "tier": 1,
+      "feature": "F13",
+      "title": "Ray-BVH & Moller-Trumbore accuracy on Cornell Box walls and unit normals",
+      "module": "test_f13_pathtracer_kernel.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F13_T1_03",
+      "tier": 1,
+      "feature": "F13",
+      "title": "Cook-Torrance BSDF differentiates matte, mirror, glass, and rough GGX",
+      "module": "test_f13_pathtracer_kernel.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F13_T1_04",
+      "tier": 1,
+      "feature": "F13",
+      "title": "PBR Geometry Showcase renders with ProceduralSky & OBJ/MTL area lights",
+      "module": "test_f13_pathtracer_kernel.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F13_T1_05",
+      "tier": 1,
+      "feature": "F13",
+      "title": "Nominal bounces/SPF/Oren-Nayar sweep increases indirect bounce brightness",
+      "module": "test_f13_pathtracer_kernel.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F13_T2_01",
+      "tier": 2,
+      "feature": "F13",
+      "title": "PathTracer clamps maxBounces boundaries (0->1, 17->16) bit-identically",
+      "module": "test_f13_pathtracer_kernel.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F13_T2_02",
+      "tier": 2,
+      "feature": "F13",
+      "title": "PathTracer clamps samplesPerFrame boundaries (0->1, 9->8) cleanly",
+      "module": "test_f13_pathtracer_kernel.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F13_T2_03",
+      "tier": 2,
+      "feature": "F13",
+      "title": "NEE+MIS toggle reduces spatial noise energy vs brute-force sampling",
+      "module": "test_f13_pathtracer_kernel.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F13_T2_04",
+      "tier": 2,
+      "feature": "F13",
+      "title": "Russian Roulette (> bounce 3) toggle terminates cleanly at maxBounces=12",
+      "module": "test_f13_pathtracer_kernel.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F13_T2_05",
+      "tier": 2,
+      "feature": "F13",
+      "title": "Dielectric Snell refraction (IOR 1.5 vs 1.0) and Beer-Lambert absorption",
+      "module": "test_f13_pathtracer_kernel.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F13_T2_06",
+      "tier": 2,
+      "feature": "F13",
+      "title": "Empty scene sky render and Create(0,0)/invalid shadersDir fail safely",
+      "module": "test_f13_pathtracer_kernel.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F14_T1_01",
+      "tier": 1,
+      "feature": "F14",
+      "title": "Progressive 1/(N+1) convergence (2 spp vs 48 spp) passes check_convergence",
+      "module": "test_f14_accumulation.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F14_T1_02",
+      "tier": 1,
+      "feature": "F14",
+      "title": "Sample counter advances linearly and frame delta decays over accumulation",
+      "module": "test_f14_accumulation.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F14_T1_03",
+      "tier": 1,
+      "feature": "F14",
+      "title": "Camera mutation resets sampleCount to 0 and diverges rendered output",
+      "module": "test_f14_accumulation.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F14_T1_04",
+      "tier": 1,
+      "feature": "F14",
+      "title": "Material-only edit resets sampleCount without rebuilding BVH",
+      "module": "test_f14_accumulation.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F14_T1_05",
+      "tier": 1,
+      "feature": "F14",
+      "title": "Settings change and PathTracer::Resize reset accumulation and update dims",
+      "module": "test_f14_accumulation.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F14_T2_01",
+      "tier": 2,
+      "feature": "F14",
+      "title": "Negative convergence check rejects identical (low,low) and reversed (high,low)",
+      "module": "test_f14_accumulation.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F14_T2_02",
+      "tier": 2,
+      "feature": "F14",
+      "title": "Geometry transform mutation increments BVHRebuildCount and resets samples",
+      "module": "test_f14_accumulation.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F14_T2_03",
+      "tier": 2,
+      "feature": "F14",
+      "title": "Zero-dimension and same-dimension Resize preserve samples and GL state",
+      "module": "test_f14_accumulation.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F14_T2_04",
+      "tier": 2,
+      "feature": "F14",
+      "title": "AccumulationBuffer::Create(0,0) returns nullopt and Reset() zeroes RGBA32F",
+      "module": "test_f14_accumulation.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F14_T2_05",
+      "tier": 2,
+      "feature": "F14",
+      "title": "Toggling enableDenoiser preserves accumulated samples monotonically",
+      "module": "test_f14_accumulation.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/pathtrace.comp"
+    },
+    {
+      "id": "F15_T1_01",
+      "tier": 1,
+      "feature": "F15",
+      "title": "Cornell Box 2 spp noisy vs 3-pass A-Trous denoiser passes check_denoiser_smoothing",
+      "module": "test_f15_atrous_denoiser.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/atrous.comp"
+    },
+    {
+      "id": "F15_T1_02",
+      "tier": 1,
+      "feature": "F15",
+      "title": "Albedo & Normal G-buffer edge-stopping preserves synthetic step edge cleanly",
+      "module": "test_f15_atrous_denoiser.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/atrous.comp"
+    },
+    {
+      "id": "F15_T1_03",
+      "tier": 1,
+      "feature": "F15",
+      "title": "Real-time enableDenoiser ON/OFF switches output texture and reduces noise",
+      "module": "test_f15_atrous_denoiser.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/atrous.comp"
+    },
+    {
+      "id": "F15_T1_04",
+      "tier": 1,
+      "feature": "F15",
+      "title": "Sky/background silhouette (normal.w == 0) preserved without color bleeding",
+      "module": "test_f15_atrous_denoiser.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/atrous.comp"
+    },
+    {
+      "id": "F15_T1_05",
+      "tier": 1,
+      "feature": "F15",
+      "title": "ATrousDenoiser::Resize (128x128 -> 240x135 -> 64x64) outputs finite pixels",
+      "module": "test_f15_atrous_denoiser.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/atrous.comp"
+    },
+    {
+      "id": "F15_T2_01",
+      "tier": 2,
+      "feature": "F15",
+      "title": "Uniform-blur discriminator: ATrous passes while 5x5 box blur fails edge retention",
+      "module": "test_f15_atrous_denoiser.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/atrous.comp"
+    },
+    {
+      "id": "F15_T2_02",
+      "tier": 2,
+      "feature": "F15",
+      "title": "Extreme DenoiserSettings (phi=0 and phi=1e6) execute cleanly without NaN/Inf",
+      "module": "test_f15_atrous_denoiser.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/atrous.comp"
+    },
+    {
+      "id": "F15_T2_03",
+      "tier": 2,
+      "feature": "F15",
+      "title": "Extreme resolution boundaries (1x1, 137x79, Resize(0,0)) avoid OOB crash",
+      "module": "test_f15_atrous_denoiser.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/atrous.comp"
+    },
+    {
+      "id": "F15_T2_04",
+      "tier": 2,
+      "feature": "F15",
+      "title": "ATrousDenoiser::Create(0,0) and nonexistent shadersDir return nullopt",
+      "module": "test_f15_atrous_denoiser.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/atrous.comp"
+    },
+    {
+      "id": "F15_T2_05",
+      "tier": 2,
+      "feature": "F15",
+      "title": "Bypass mode is bit-identical to HDR and all-zero input outputs exact 0.0",
+      "module": "test_f15_atrous_denoiser.py",
+      "target_guard": "target:pathtracer_contract_test + shaders/pathtracer/atrous.comp"
+    }
+  ]
+}

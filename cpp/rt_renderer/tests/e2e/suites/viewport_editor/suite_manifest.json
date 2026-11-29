@@ -1,0 +1,80 @@
+{
+  "suite": "viewport_editor",
+  "milestone": "E2E-3",
+  "description": "Viewport & Editor E2E suite covering F16 (Raster Preview), F17 (Final Display & Debug Pass), F18 (Dual-Backend ViewportRenderer), and F19 (Dear ImGui Docking Editor & Telemetry).",
+  "features": ["F16", "F17", "F18", "F19"],
+  "summary": {
+    "total_tests": 40,
+    "tier1_count": 20,
+    "tier2_count": 20,
+    "per_feature": {
+      "F16": {"tier1": 5, "tier2": 5},
+      "F17": {"tier1": 5, "tier2": 5},
+      "F18": {"tier1": 5, "tier2": 5},
+      "F19": {"tier1": 5, "tier2": 5}
+    }
+  },
+  "modules": [
+    "test_f16_raster_preview.py",
+    "test_f17_display_debug.py",
+    "test_f18_viewport_renderer.py",
+    "test_f19_imgui_editor.py"
+  ],
+  "cpp_targets": [
+    {
+      "target": "viewport_renderer_test",
+      "requires_targets": ["reality_renderer", "reality_pathtracer", "reality_scene", "reality_rhi", "reality_core"],
+      "features": ["F16", "F17", "F18"]
+    },
+    {
+      "target": "viewport_editor_test",
+      "requires_targets": ["reality_editor", "reality_renderer", "reality_pathtracer", "reality_scene", "reality_rhi", "reality_core"],
+      "features": ["F19"]
+    }
+  ],
+  "tests": [
+    {"id": "F16_T1_01", "tier": 1, "feature": "F16", "title": "Fast PBR raster preview renders Cornell Box with valid color & depth shading", "module": "test_f16_raster_preview.py", "target_guard": "shaders/raster/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F16_T1_02", "tier": 1, "feature": "F16", "title": "Wireframe preview mode renders sparse high-contrast edge geometry", "module": "test_f16_raster_preview.py", "target_guard": "shaders/raster/wireframe.frag + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F16_T1_03", "tier": 1, "feature": "F16", "title": "Procedural sky gradient renders smooth zenith-to-horizon vertical gradient", "module": "test_f16_raster_preview.py", "target_guard": "shaders/raster/sky_gradient.{vert,frag} + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F16_T1_04", "tier": 1, "feature": "F16", "title": "All shaders/raster/ shaders compile, link, and satisfy CameraUBO & RasterObjectUBO layouts", "module": "test_f16_raster_preview.py", "target_guard": "shaders/raster/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F16_T1_05", "tier": 1, "feature": "F16", "title": "Raster preview respects entity transforms, depth occlusion, and material metallic/albedo", "module": "test_f16_raster_preview.py", "target_guard": "shaders/raster/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F16_T2_01", "tier": 2, "feature": "F16", "title": "Empty scene (0 entities, 0 meshes) in Raster PBR and Wireframe renders cleanly", "module": "test_f16_raster_preview.py", "target_guard": "shaders/raster/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F16_T2_02", "tier": 2, "feature": "F16", "title": "Degenerate viewports (0x0, 1x1, 1024x4) handled without FBO/GL error or NaN", "module": "test_f16_raster_preview.py", "target_guard": "shaders/raster/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F16_T2_03", "tier": 2, "feature": "F16", "title": "Invalid materialIndex (-1, 999), un-uploaded mesh, and visible=false entities handled safely", "module": "test_f16_raster_preview.py", "target_guard": "shaders/raster/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F16_T2_04", "tier": 2, "feature": "F16", "title": "Extreme/out-of-range material parameters & degenerate zero-area triangle produce finite pixels", "module": "test_f16_raster_preview.py", "target_guard": "shaders/raster/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F16_T2_05", "tier": 2, "feature": "F16", "title": "Rapid viewport resize sequence (640x360 -> 128x128 -> 0x0 -> 512x288) preserves clean GL state", "module": "test_f16_raster_preview.py", "target_guard": "shaders/raster/ + target:viewport_renderer_test (reality_renderer)"},
+
+    {"id": "F17_T1_01", "tier": 1, "feature": "F17", "title": "ACES Filmic tone mapping compresses HDR highlights (> 1.0) smoothly into [0, 1] sRGB", "module": "test_f17_display_debug.py", "target_guard": "shaders/post/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F17_T1_02", "tier": 1, "feature": "F17", "title": "Linear-to-sRGB gamma correction (LinearToSRGB) maps linear mid-gray accurately", "module": "test_f17_display_debug.py", "target_guard": "shaders/post/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F17_T1_03", "tier": 1, "feature": "F17", "title": "AlbedoBuffer debug mode outputs base material diffuse albedo cleanly", "module": "test_f17_display_debug.py", "target_guard": "shaders/post/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F17_T1_04", "tier": 1, "feature": "F17", "title": "NormalBuffer debug mode maps unit world normals [-1,1] to [0,1] RGB", "module": "test_f17_display_debug.py", "target_guard": "shaders/post/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F17_T1_05", "tier": 1, "feature": "F17", "title": "BVHHeatmap debug mode renders spatially varying traversal-cost visualization", "module": "test_f17_display_debug.py", "target_guard": "shaders/post/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F17_T2_01", "tier": 2, "feature": "F17", "title": "HDR NaN, +Inf, -Inf, and negative RGB values sanitized safely in DisplayPass", "module": "test_f17_display_debug.py", "target_guard": "shaders/post/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F17_T2_02", "tier": 2, "feature": "F17", "title": "Extreme luminance/exposure inputs (0.0, 1e-6, 1e2, 1e4) stay bounded & non-inverting", "module": "test_f17_display_debug.py", "target_guard": "shaders/post/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F17_T2_03", "tier": 2, "feature": "F17", "title": "Invalid/zero input Texture2D or 0x0 target dimensions handled safely without GL error", "module": "test_f17_display_debug.py", "target_guard": "shaders/post/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F17_T2_04", "tier": 2, "feature": "F17", "title": "shaders/post/{fullscreen.vert,display_tonemap.frag} compile and preserve clean GL state", "module": "test_f17_display_debug.py", "target_guard": "shaders/post/{fullscreen.vert,display_tonemap.frag} + target:viewport_renderer_test"},
+    {"id": "F17_T2_05", "tier": 2, "feature": "F17", "title": "Out-of-range debug display mode enum handled safely without corrupting framebuffer", "module": "test_f17_display_debug.py", "target_guard": "shaders/post/ + target:viewport_renderer_test (reality_renderer)"},
+
+    {"id": "F18_T1_01", "tier": 1, "feature": "F18", "title": "ViewportRenderer renders all 5 RenderModes on Cornell Box as distinct valid images", "module": "test_f18_viewport_renderer.py", "target_guard": "shaders/{raster,post}/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F18_T1_02", "tier": 1, "feature": "F18", "title": "Switching seamlessly across all 5 RenderModes passes VerifyCleanGLState()", "module": "test_f18_viewport_renderer.py", "target_guard": "shaders/{raster,post}/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F18_T1_03", "tier": 1, "feature": "F18", "title": "ViewportRenderer::Resize(w, h) updates display texture size and resets accumulation", "module": "test_f18_viewport_renderer.py", "target_guard": "shaders/{raster,post}/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F18_T1_04", "tier": 1, "feature": "F18", "title": "ViewportRenderer::GetPathTracerStats() reports accurate samples, triangles, and BVH depth", "module": "test_f18_viewport_renderer.py", "target_guard": "shaders/{raster,post}/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F18_T1_05", "tier": 1, "feature": "F18", "title": "CLI --scene cornell --mode <all 5> --frames 2 --screenshot <path> produces 5 valid outputs", "module": "test_f18_viewport_renderer.py", "target_guard": "binary:RealityTransformer (non-stub M4/M5 CLI) + shaders/{raster,post}/"},
+    {"id": "F18_T2_01", "tier": 2, "feature": "F18", "title": "Invalid RenderMode enum and invalid CLI --mode bad_mode rejected/guarded cleanly", "module": "test_f18_viewport_renderer.py", "target_guard": "target:viewport_renderer_test + binary:RealityTransformer (non-stub CLI)"},
+    {"id": "F18_T2_02", "tier": 2, "feature": "F18", "title": "ViewportRenderer 0x0, 0x128, 128x0 Create/Resize guards prevent div-by-zero/GL errors", "module": "test_f18_viewport_renderer.py", "target_guard": "shaders/{raster,post}/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F18_T2_03", "tier": 2, "feature": "F18", "title": "Rapid 25-frame mode-churn + interleaved resize maintains zero GL errors", "module": "test_f18_viewport_renderer.py", "target_guard": "shaders/{raster,post}/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F18_T2_04", "tier": 2, "feature": "F18", "title": "Switching PathTraced -> RasterPBR -> PathTraced causes zero stale raster depth/color bleed", "module": "test_f18_viewport_renderer.py", "target_guard": "shaders/{raster,post}/ + target:viewport_renderer_test (reality_renderer)"},
+    {"id": "F18_T2_05", "tier": 2, "feature": "F18", "title": "Empty Scene rendered across all 5 RenderModes succeeds with clean GL state", "module": "test_f18_viewport_renderer.py", "target_guard": "shaders/{raster,post}/ + target:viewport_renderer_test (reality_renderer)"},
+
+    {"id": "F19_T1_01", "tier": 1, "feature": "F19", "title": "ImGuiLayer initializes docking context (ImGuiConfigFlags_DockingEnable) & all editor panels", "module": "test_f19_imgui_editor.py", "target_guard": "src/editor/ + target:viewport_editor_test (reality_editor)"},
+    {"id": "F19_T1_02", "tier": 1, "feature": "F19", "title": "ViewportPanel auto-resizing updates ViewportRenderer dimensions and resets accumulation", "module": "test_f19_imgui_editor.py", "target_guard": "src/editor/ + target:viewport_editor_test (reality_editor)"},
+    {"id": "F19_T1_03", "tier": 1, "feature": "F19", "title": "ControlsPanel controls (RenderMode, Bounces 1-16, SPF 1-8, RR, NEE, Denoiser) drive PathTracerSettings", "module": "test_f19_imgui_editor.py", "target_guard": "src/editor/ + target:viewport_editor_test (reality_editor)"},
+    {"id": "F19_T1_04", "tier": 1, "feature": "F19", "title": "MaterialEditorPanel live edit resets accumulation immediately without BVH rebuild", "module": "test_f19_imgui_editor.py", "target_guard": "src/editor/ + target:viewport_editor_test (reality_editor)"},
+    {"id": "F19_T1_05", "tier": 1, "feature": "F19", "title": "TelemetryPanel HUD & Scene switcher update FPS, frame time ms, samples, tris, BVH depth", "module": "test_f19_imgui_editor.py", "target_guard": "src/editor/ + target:viewport_editor_test (reality_editor)"},
+    {"id": "F19_T2_01", "tier": 2, "feature": "F19", "title": "Invalid/extreme UI inputs (Bounces 0/999, SPF 0/64, negative roughness/IOR) clamped safely", "module": "test_f19_imgui_editor.py", "target_guard": "src/editor/ + target:viewport_editor_test (reality_editor)"},
+    {"id": "F19_T2_02", "tier": 2, "feature": "F19", "title": "Collapsed/minimized ViewportPanel (0x0 / negative content region) guarded cleanly", "module": "test_f19_imgui_editor.py", "target_guard": "src/editor/ + target:viewport_editor_test (reality_editor)"},
+    {"id": "F19_T2_03", "tier": 2, "feature": "F19", "title": "MaterialEditorPanel handles empty scene (0 materials) and OOB selected index (-1, 999) safely", "module": "test_f19_imgui_editor.py", "target_guard": "src/editor/ + target:viewport_editor_test (reality_editor)"},
+    {"id": "F19_T2_04", "tier": 2, "feature": "F19", "title": "Multi-frame Xvfb editor launch (RealityTransformer --frames 10, headless, & --frames 0/-1) shuts down cleanly", "module": "test_f19_imgui_editor.py", "target_guard": "src/editor/ + binary:RealityTransformer (M5 editor)"},
+    {"id": "F19_T2_05", "tier": 2, "feature": "F19", "title": "Rapid scene switching (Cornell -> PBRShowcase -> Empty -> Cornell) leaks zero GL resources/errors", "module": "test_f19_imgui_editor.py", "target_guard": "src/editor/ + target:viewport_editor_test (reality_editor)"}
+  ]
+}

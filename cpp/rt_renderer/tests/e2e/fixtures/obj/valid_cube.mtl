@@ -1,0 +1,14 @@
+# Materials for valid_cube.obj
+newmtl CubeMatte
+Kd 0.80 0.20 0.20
+Pr 0.85
+Pm 0.00
+Ni 1.50
+d 1.00
+
+newmtl CubeEmissive
+Kd 1.00 0.90 0.80
+Ke 4.00 3.50 3.00
+Pr 0.50
+Pm 0.00
+d 1.00

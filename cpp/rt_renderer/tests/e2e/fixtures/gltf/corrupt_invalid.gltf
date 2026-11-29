@@ -1,0 +1,35 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "RealityTransformer-E2E"
+  },
+  "buffers": [
+    {
+      "uri": "data:application/octet-stream;base64,!!!INVALID_BASE64@@@",
+      "byteLength": 1024
+    }
+  ],
+  "bufferViews": [
+    { "buffer": 0, "byteOffset": 0, "byteLength": 36 }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 999999,
+      "type": "VEC3"
+    }
+  ],
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": { "POSITION": 0 }
+        }
+      ]
+    }
+  ],
+  "nodes": [ { "mesh": 0 } ],
+  "scenes": [ { "nodes": [ 0 ] } ],
+  "scene": 0
+}

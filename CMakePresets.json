@@ -8,7 +8,7 @@
   "configurePresets": [
     {
       "name": "linux-wsl-release",
-      "displayName": "WSL2 Linux Release (Ninja + GCC)",
+      "displayName": "WSL2 Linux Release (Headless Core + Tests)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/linux-wsl-release",
       "cacheVariables": {
@@ -19,7 +19,7 @@
     },
     {
       "name": "linux-wsl-debug",
-      "displayName": "WSL2 Linux Debug (Ninja + GCC)",
+      "displayName": "WSL2 Linux Debug (Headless Core + Tests)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/linux-wsl-debug",
       "cacheVariables": {
@@ -29,25 +29,37 @@
       }
     },
     {
+      "name": "linux-wsl-renderer",
+      "displayName": "WSL2 Linux Renderer (Core + ONNX Inference + OpenGL 4.6 Path Tracer & Editor)",
+      "inherits": "linux-wsl-release",
+      "binaryDir": "${sourceDir}/build/linux-wsl-renderer",
+      "cacheVariables": {
+        "RT_BUILD_INFERENCE": "ON",
+        "RT_BUILD_RENDERER": "ON"
+      }
+    },
+    {
       "name": "linux-wsl-full",
-      "displayName": "WSL2 Linux Full (Core + Python + ONNX Inference)",
+      "displayName": "WSL2 Linux Full (Core + Python + ONNX Inference + OpenGL 4.6 Renderer)",
       "inherits": "linux-wsl-release",
       "binaryDir": "${sourceDir}/build/linux-wsl-full",
       "cacheVariables": {
         "RT_BUILD_PYTHON": "ON",
-        "RT_BUILD_INFERENCE": "ON"
+        "RT_BUILD_INFERENCE": "ON",
+        "RT_BUILD_RENDERER": "ON"
       }
     },
     {
       "name": "windows-msvc-release",
-      "displayName": "Windows MSVC Release (Phase 4 OpenGL 4.6 Ready)",
+      "displayName": "Windows MSVC Release (Core + ONNX Inference + OpenGL 4.6 Renderer)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/windows-msvc-release",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "RT_BUILD_SIM_CORE": "ON",
         "RT_BUILD_TESTS": "ON",
-        "RT_BUILD_INFERENCE": "ON"
+        "RT_BUILD_INFERENCE": "ON",
+        "RT_BUILD_RENDERER": "ON"
       }
     }
   ],
@@ -60,6 +72,11 @@
     {
       "name": "linux-wsl-debug",
       "configurePreset": "linux-wsl-debug",
+      "jobs": 8
+    },
+    {
+      "name": "linux-wsl-renderer",
+      "configurePreset": "linux-wsl-renderer",
       "jobs": 8
     },
     {
@@ -84,6 +101,13 @@
     {
       "name": "linux-wsl-debug",
       "configurePreset": "linux-wsl-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-wsl-renderer",
+      "configurePreset": "linux-wsl-renderer",
       "output": {
         "outputOnFailure": true
       }

@@ -5,6 +5,8 @@ cmake-build-*/
 _deps/
 *.o
 *.obj
+!cpp/rt_renderer/assets/**/*.obj
+!cpp/rt_renderer/tests/**/*.obj
 *.a
 *.lib
 *.so
@@ -37,7 +39,7 @@ datasets/
 !python/tests/fixtures/*.onnx
 
 # Prebuilt third-party SDK downloads (e.g. ONNX Runtime C++)
-third_party/
+/third_party/
 
 # IDE & OS metadata
 .vscode/

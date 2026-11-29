@@ -1,0 +1,12 @@
+# PBR Showcase Mechanical Spur Gear + Terracotta Ceramic Orb
+newmtl MirrorChrome
+Kd 0.92 0.94 0.96
+Pr 0.02
+Pm 1.00
+Ni 1.50
+
+newmtl TerracottaCeramic
+Kd 0.76 0.34 0.22
+Pr 0.58
+Pm 0.00
+Ni 1.50

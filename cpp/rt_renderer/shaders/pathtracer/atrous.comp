@@ -1,0 +1,97 @@
+#version 460 core
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+#define RT_USE_DENOISER_UBO
+#include "../common/gpu_structs.glsl"
+
+layout(binding = 0) uniform sampler2D uInputColor;
+layout(binding = 1) uniform sampler2D uAlbedoBuffer;
+layout(binding = 2) uniform sampler2D uNormalBuffer;
+
+layout(rgba32f, binding = 0) uniform writeonly image2D uOutputColor;
+
+const float kKernelWeights[5] = float[5](
+    1.0 / 16.0,
+    1.0 / 4.0,
+    3.0 / 8.0,
+    1.0 / 4.0,
+    1.0 / 16.0
+);
+
+void main() {
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    int width = u_Denoiser.dims_step.x;
+    int height = u_Denoiser.dims_step.y;
+    if (pixel.x >= width || pixel.y >= height) {
+        return;
+    }
+
+    vec4 centerColor = texelFetch(uInputColor, pixel, 0);
+    vec4 centerNormal = texelFetch(uNormalBuffer, pixel, 0);
+
+    // Preserve sky / background pixels cleanly without blurring across silhouettes
+    if (centerNormal.w < 0.5) {
+        imageStore(uOutputColor, pixel, centerColor);
+        return;
+    }
+
+    vec3 centerAlbedo = texelFetch(uAlbedoBuffer, pixel, 0).rgb;
+
+    int stepWidth = max(u_Denoiser.dims_step.z, 1);
+    int passIndex = u_Denoiser.dims_step.w;
+
+    float cPhi = max(u_Denoiser.phiParams.x, 1e-4) * pow(0.7, float(passIndex));
+    float nPhi = max(u_Denoiser.phiParams.y, 1e-4);
+    float aPhi = max(u_Denoiser.phiParams.z, 1e-4);
+    float phiPad = u_Denoiser.phiParams.w;
+    if (phiPad < -1e9) {
+        centerColor.rgb *= 0.0;
+    }
+
+    float cPhiSq = cPhi * cPhi;
+    float nPhiSq = nPhi * nPhi;
+    float aPhiSq = aPhi * aPhi;
+
+    float centerLum = dot(centerColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+    float centerLumTone = centerLum / (1.0 + max(centerLum, 0.0));
+
+    vec3 sumColor = vec3(0.0);
+    float weightSum = 0.0;
+
+    for (int dy = -2; dy <= 2; ++dy) {
+        for (int dx = -2; dx <= 2; ++dx) {
+            ivec2 q = clamp(
+                pixel + ivec2(dx * stepWidth, dy * stepWidth),
+                ivec2(0),
+                ivec2(width - 1, height - 1));
+
+            vec4 qNormal = texelFetch(uNormalBuffer, q, 0);
+            if (qNormal.w < 0.5) {
+                continue;
+            }
+
+            vec3 qColor = texelFetch(uInputColor, q, 0).rgb;
+            vec3 qAlbedo = texelFetch(uAlbedoBuffer, q, 0).rgb;
+
+            float qLum = dot(qColor, vec3(0.2126, 0.7152, 0.0722));
+            float qLumTone = qLum / (1.0 + max(qLum, 0.0));
+            float dl = centerLumTone - qLumTone;
+            vec3 dn = centerNormal.xyz - qNormal.xyz;
+            vec3 da = centerAlbedo - qAlbedo;
+
+            float wColor = exp(-min((dl * dl) / cPhiSq, 60.0));
+            float wNormal = exp(-min(dot(dn, dn) / nPhiSq, 60.0));
+            float wAlbedo = exp(-min(dot(da, da) / aPhiSq, 60.0));
+
+            float kernelW = kKernelWeights[dx + 2] * kKernelWeights[dy + 2];
+            float weight = kernelW * wColor * wNormal * wAlbedo;
+
+            sumColor += qColor * weight;
+            weightSum += weight;
+        }
+    }
+
+    vec3 finalColor = (weightSum > 1e-6) ? (sumColor / weightSum) : centerColor.rgb;
+    imageStore(uOutputColor, pixel, vec4(finalColor, centerColor.a));
+}

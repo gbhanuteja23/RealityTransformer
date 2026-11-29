@@ -1,0 +1,6 @@
+# Corrupt/malformed OBJ: bad float coords and out-of-bounds indices
+v 1.0 bad_coord 0.0
+v nan_val 2.0 3.0
+vt bad_u 0.0
+vn 0.0 0.0 nope
+f 999/1/1 1000/1/1 1001/1/1

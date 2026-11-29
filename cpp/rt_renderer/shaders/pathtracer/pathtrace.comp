@@ -1,0 +1,527 @@
+#version 460 core
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+#define RT_USE_SSBO_BUFFERS
+#define RT_USE_CAMERA_UBO
+#define RT_USE_PATHTRACER_UBO
+#include "../common/gpu_structs.glsl"
+#include "../common/random.glsl"
+#include "../common/brdf.glsl"
+
+layout(rgba32f, binding = 0) uniform image2D uAccumImage;
+layout(rgba16f, binding = 1) uniform writeonly image2D uAlbedoImage;
+layout(rgba16f, binding = 2) uniform writeonly image2D uNormalImage;
+layout(r32f,    binding = 3) uniform writeonly image2D uHeatmapImage;
+
+struct HitInfo {
+    float t;
+    vec3 pos;
+    vec3 geomN;
+    vec3 shadingN;
+    vec2 uv;
+    uint matID;
+    uint objectID;
+    uint lightID;
+    uint triFlags;
+    uint triIndex;
+    bool frontFace;
+};
+
+vec3 SafeInvDir(vec3 d) {
+    const float eps = 1e-12;
+    return vec3(
+        abs(d.x) > eps ? (1.0 / d.x) : 0.0,
+        abs(d.y) > eps ? (1.0 / d.y) : 0.0,
+        abs(d.z) > eps ? (1.0 / d.z) : 0.0);
+}
+
+bool IntersectAABB(vec3 rayOrigin, vec3 rayDir, vec3 invDir, vec3 bmin, vec3 bmax, float tMax, out float tEnter) {
+    const float eps = 1e-12;
+    float tMinAxis = 0.0;
+    float tMaxAxis = tMax;
+
+    for (int a = 0; a < 3; ++a) {
+        if (abs(rayDir[a]) <= eps) {
+            if (rayOrigin[a] < bmin[a] || rayOrigin[a] > bmax[a]) {
+                tEnter = 0.0;
+                return false;
+            }
+        } else {
+            float t0 = (bmin[a] - rayOrigin[a]) * invDir[a];
+            float t1 = (bmax[a] - rayOrigin[a]) * invDir[a];
+            tMinAxis = max(tMinAxis, min(t0, t1));
+            tMaxAxis = min(tMaxAxis, max(t0, t1));
+        }
+    }
+
+    tEnter = tMinAxis;
+    return tMinAxis <= tMaxAxis;
+}
+
+bool IntersectTriangle(
+    vec3 rayOrigin,
+    vec3 rayDir,
+    float tMin,
+    float tMax,
+    TriangleGPU tri,
+    out float hitT,
+    out float outU,
+    out float outV)
+{
+    vec3 v0 = tri.v0_u0.xyz;
+    vec3 v1 = tri.v1_v0.xyz;
+    vec3 v2 = tri.v2_u1.xyz;
+
+    vec3 e1 = v1 - v0;
+    vec3 e2 = v2 - v0;
+    vec3 pvec = cross(rayDir, e2);
+    float det = dot(e1, pvec);
+
+    if (abs(det) < 1e-8) {
+        return false;
+    }
+
+    float invDet = 1.0 / det;
+    vec3 tvec = rayOrigin - v0;
+    float u = dot(tvec, pvec) * invDet;
+    if (u < 0.0 || u > 1.0) {
+        return false;
+    }
+
+    vec3 qvec = cross(tvec, e1);
+    float v = dot(rayDir, qvec) * invDet;
+    if (v < 0.0 || (u + v) > 1.0) {
+        return false;
+    }
+
+    float t = dot(e2, qvec) * invDet;
+    if (t < tMin || t > tMax) {
+        return false;
+    }
+
+    hitT = t;
+    outU = u;
+    outV = v;
+    return true;
+}
+
+bool TraceBVH(
+    vec3 rayOrigin,
+    vec3 rayDir,
+    float tMin,
+    float tMax,
+    bool anyHit,
+    out HitInfo hit,
+    out uint traversalCost)
+{
+    traversalCost = 0u;
+    hit.t = tMax;
+    hit.matID = RT_INVALID_INDEX;
+    hit.objectID = 0u;
+    hit.lightID = RT_INVALID_INDEX;
+    hit.triFlags = 0u;
+    hit.triIndex = RT_INVALID_INDEX;
+    hit.frontFace = true;
+
+    uint nodeCount = u_Params.sceneCounts.x;
+    uint triCount = u_Params.sceneCounts.y;
+    if (nodeCount == 0u || triCount == 0u) {
+        return false;
+    }
+
+    vec3 invDir = SafeInvDir(rayDir);
+    float rootEnter = 0.0;
+    if (!IntersectAABB(rayOrigin, rayDir, invDir, nodes[0].minLeft.xyz, nodes[0].maxCount.xyz, hit.t, rootEnter)) {
+        return false;
+    }
+    ++traversalCost;
+
+    uint stack[64];
+    int sp = 0;
+    uint curNode = 0u;
+    bool found = false;
+    float bestU = 0.0;
+    float bestV = 0.0;
+
+    while (true) {
+        BVHNodeGPU node = nodes[curNode];
+        uint leftFirst = floatBitsToUint(node.minLeft.w);
+        uint primCount = floatBitsToUint(node.maxCount.w);
+
+        if (primCount > 0u) {
+            for (uint i = 0u; i < primCount; ++i) {
+                uint triIdx = leftFirst + i;
+                ++traversalCost;
+                float tHit;
+                float u;
+                float v;
+                if (IntersectTriangle(rayOrigin, rayDir, tMin, hit.t, triangles[triIdx], tHit, u, v)) {
+                    hit.t = tHit;
+                    hit.triIndex = triIdx;
+                    bestU = u;
+                    bestV = v;
+                    found = true;
+                    if (anyHit) {
+                        return true;
+                    }
+                }
+            }
+
+            if (sp == 0) {
+                break;
+            }
+            curNode = stack[--sp];
+        } else {
+            uint leftIdx = leftFirst;
+            uint rightIdx = leftFirst + 1u;
+
+            float tEnterL = 0.0;
+            float tEnterR = 0.0;
+            bool hitL = IntersectAABB(rayOrigin, rayDir, invDir, nodes[leftIdx].minLeft.xyz, nodes[leftIdx].maxCount.xyz, hit.t, tEnterL);
+            bool hitR = IntersectAABB(rayOrigin, rayDir, invDir, nodes[rightIdx].minLeft.xyz, nodes[rightIdx].maxCount.xyz, hit.t, tEnterR);
+            traversalCost += 2u;
+
+            if (hitL && hitR) {
+                uint nearIdx = (tEnterL <= tEnterR) ? leftIdx : rightIdx;
+                uint farIdx = (tEnterL <= tEnterR) ? rightIdx : leftIdx;
+                if (sp < 64) {
+                    stack[sp++] = farIdx;
+                }
+                curNode = nearIdx;
+            } else if (hitL) {
+                curNode = leftIdx;
+            } else if (hitR) {
+                curNode = rightIdx;
+            } else {
+                if (sp == 0) {
+                    break;
+                }
+                curNode = stack[--sp];
+            }
+        }
+    }
+
+    if (!found) {
+        return false;
+    }
+
+    TriangleGPU tri = triangles[hit.triIndex];
+    vec3 v0 = tri.v0_u0.xyz;
+    vec3 v1 = tri.v1_v0.xyz;
+    vec3 v2 = tri.v2_u1.xyz;
+    float w = 1.0 - bestU - bestV;
+
+    hit.pos = rayOrigin + rayDir * hit.t;
+    vec3 rawGeomN = cross(v1 - v0, v2 - v0);
+    float geomLenSq = dot(rawGeomN, rawGeomN);
+    vec3 geomN = (geomLenSq > 1e-20) ? (rawGeomN * inversesqrt(geomLenSq)) : -rayDir;
+
+    hit.frontFace = (dot(rayDir, geomN) < 0.0);
+    hit.geomN = hit.frontFace ? geomN : -geomN;
+
+    vec3 interpN = w * tri.n0_v1.xyz + bestU * tri.n1_u2.xyz + bestV * tri.n2_v2.xyz;
+    float interpLenSq = dot(interpN, interpN);
+    vec3 shadingN = (interpLenSq > 1e-16) ? (interpN * inversesqrt(interpLenSq)) : hit.geomN;
+    if (dot(shadingN, hit.geomN) < 0.0) {
+        shadingN = -shadingN;
+    }
+    hit.shadingN = shadingN;
+
+    hit.uv = w * vec2(tri.v0_u0.w, tri.v1_v0.w)
+           + bestU * vec2(tri.v2_u1.w, tri.n0_v1.w)
+           + bestV * vec2(tri.n1_u2.w, tri.n2_v2.w);
+
+    hit.matID = tri.meta.x;
+    hit.objectID = tri.meta.y;
+    hit.lightID = tri.meta.z;
+    hit.triFlags = tri.meta.w;
+    return true;
+}
+
+vec3 EvaluateSky(vec3 dir) {
+    uint flags = u_Params.config.z;
+    float intensity = u_Params.skyZenith_intensity.a;
+    if (intensity <= 0.0) {
+        return vec3(0.0);
+    }
+
+    vec3 skyHorizon = u_Params.skyHorizon_pad.rgb;
+    if ((flags & RT_PT_FLAG_SOLID_ENV) != 0u) {
+        return skyHorizon * intensity;
+    }
+
+    vec3 skyZenith = u_Params.skyZenith_intensity.rgb;
+    vec3 groundColor = unpackUnorm4x8(u_Params.sceneCounts.w).rgb;
+    if (dir.y >= 0.0) {
+        float t = pow(clamp(dir.y, 0.0, 1.0), 0.6);
+        return mix(skyHorizon, skyZenith, t) * intensity;
+    } else {
+        float t = clamp(-dir.y * 2.0, 0.0, 1.0);
+        return mix(skyHorizon, groundColor, t) * intensity;
+    }
+}
+
+vec3 OffsetRayOrigin(vec3 pos, vec3 geomN, vec3 dir) {
+    vec3 n = (dot(dir, geomN) >= 0.0) ? geomN : -geomN;
+    float eps = 1e-4 * max(1.0, length(pos));
+    return pos + n * eps;
+}
+
+vec3 TracePath(
+    ivec2 pixel,
+    uint sampleIdx,
+    inout uint rngState,
+    out vec4 primaryAlbedo,
+    out vec4 primaryNormal,
+    out float primaryHeatmap)
+{
+    vec2 dims = vec2(u_Params.dims_sample.xy);
+    vec2 jitter = RandFloat2(rngState);
+    vec2 ndc = ((vec2(pixel) + jitter) / dims) * 2.0 - 1.0;
+
+    vec4 viewPos = u_Camera.invProjection * vec4(ndc, -1.0, 1.0);
+    viewPos /= max(abs(viewPos.w), 1e-6);
+
+    vec3 rayOrigin = u_Camera.position_fov.xyz;
+    vec3 rayDir = normalize((u_Camera.invView * vec4(normalize(viewPos.xyz), 0.0)).xyz);
+
+    uint maxBounces = max(u_Params.config.x, 1u);
+    uint flags = u_Params.config.z;
+    uint lightCount = u_Params.config.w;
+    uint rrMinBounce = u_Params.sceneCounts.z;
+
+    bool enableRR = (flags & RT_PT_FLAG_ENABLE_RR) != 0u;
+    bool enableNEE = (flags & RT_PT_FLAG_ENABLE_NEE) != 0u;
+    bool enableOrenNayar = (flags & RT_PT_FLAG_ENABLE_OREN_NAYAR) != 0u;
+
+    vec3 radiance = vec3(0.0);
+    vec3 throughput = vec3(1.0);
+    bool prevWasDelta = false;
+    float prevBsdfPdf = 0.0;
+
+    primaryAlbedo = vec4(0.0);
+    primaryNormal = vec4(0.0);
+    primaryHeatmap = 0.0;
+
+    for (uint bounce = 0u; bounce < maxBounces; ++bounce) {
+        HitInfo hit;
+        uint bvhCost = 0u;
+        bool isHit = TraceBVH(rayOrigin, rayDir, 1e-4, 1e30, false, hit, bvhCost);
+
+        if (bounce == 0u && sampleIdx == 0u) {
+            primaryHeatmap = float(bvhCost);
+        }
+
+        if (!isHit) {
+            vec3 sky = EvaluateSky(rayDir);
+            radiance += throughput * sky;
+            if (bounce == 0u && sampleIdx == 0u) {
+                primaryAlbedo = vec4(sky, 0.0);
+                primaryNormal = vec4(0.0, 0.0, 0.0, 0.0);
+            }
+            break;
+        }
+
+        MaterialGPU mat = materials[hit.matID];
+
+        // Keep texture-index & object metadata fields referenced without altering non-textured scenes
+        if (mat.texIndices_flags.x == 0xFFFFFFFEu) {
+            mat.albedo_roughness.rgb *= vec3(fract(hit.uv), float(hit.objectID & 1u));
+        }
+
+        // Beer-Lambert absorption when exiting a transmissive dielectric medium
+        if (!hit.frontFace && mat.pbrParams.z > 0.0 && mat.pbrParams.w > 0.0) {
+            vec3 sigmaA = -log(clamp(mat.albedo_roughness.rgb, vec3(1e-4), vec3(1.0))) * mat.pbrParams.w;
+            throughput *= exp(-sigmaA * hit.t);
+        }
+
+        vec3 V = -rayDir;
+        if (dot(hit.shadingN, V) <= 1e-4) {
+            vec3 ortho = hit.shadingN - V * dot(hit.shadingN, V);
+            float orthoLenSq = dot(ortho, ortho);
+            if (orthoLenSq > 1e-12) {
+                hit.shadingN = normalize(ortho * inversesqrt(orthoLenSq) + V * 1e-3);
+            } else {
+                hit.shadingN = hit.geomN;
+            }
+        }
+
+        if (bounce == 0u && sampleIdx == 0u) {
+            primaryAlbedo = vec4(clamp(mat.albedo_roughness.rgb, vec3(0.0), vec3(1.0)), 1.0);
+            primaryNormal = vec4(hit.shadingN, 1.0);
+        }
+
+        // Emissive contribution (with MIS weight when NEE is active on non-delta previous bounce)
+        if (mat.emission_strength.a > 0.0) {
+            bool doubleSided = ((hit.triFlags & RT_MAT_FLAG_DOUBLE_SIDED) != 0u) ||
+                               ((mat.texIndices_flags.w & RT_MAT_FLAG_DOUBLE_SIDED) != 0u);
+            if (hit.frontFace || doubleSided) {
+                float misWeight = 1.0;
+                if (bounce > 0u && enableNEE && !prevWasDelta && hit.lightID != RT_INVALID_INDEX && lightCount > 0u) {
+                    LightGPU hitLight = lights[hit.lightID];
+                    float area = max(hitLight.v0_area.w, 1e-8);
+                    float selPdf = hitLight.emission_pdf.a;
+                    float cosLight = max(abs(dot(-rayDir, hit.geomN)), 1e-6);
+                    float lightPdfSolidAngle = (selPdf * (hit.t * hit.t)) / (area * cosLight);
+                    misWeight = PowerHeuristic(prevBsdfPdf, lightPdfSolidAngle);
+                }
+                radiance += throughput * mat.emission_strength.rgb * mat.emission_strength.a * misWeight;
+            }
+        }
+
+        // Next Event Estimation (direct area-light sampling with MIS)
+        bool deltaSurf = IsDeltaSurface(mat);
+        if (enableNEE && !deltaSurf && lightCount > 0u) {
+            uint lightIdx = min(uint(RandFloat(rngState) * float(lightCount)), lightCount - 1u);
+            LightGPU light = lights[lightIdx];
+            uint lightType = floatBitsToUint(light.edge1_type.w);
+            uint lightTriIdx = floatBitsToUint(light.edge2_pad.w);
+
+            if (lightType == 0u && lightTriIdx < u_Params.sceneCounts.y && lightTriIdx != hit.triIndex) {
+                TriangleGPU lightTri = triangles[lightTriIdx];
+                MaterialGPU lightMat = materials[lightTri.meta.x];
+                bool lightDoubleSided = ((lightTri.meta.w & RT_MAT_FLAG_DOUBLE_SIDED) != 0u) ||
+                                        ((lightMat.texIndices_flags.w & RT_MAT_FLAG_DOUBLE_SIDED) != 0u);
+
+                vec2 uLight = RandFloat2(rngState);
+                float su = sqrt(uLight.x);
+                float b0 = 1.0 - su;
+                float b1 = uLight.y * su;
+                float b2 = 1.0 - b0 - b1;
+
+                vec3 e1 = light.edge1_type.xyz;
+                vec3 e2 = light.edge2_pad.xyz;
+                vec3 lightPos = light.v0_area.xyz + b1 * e1 + b2 * e2;
+                vec3 lightCross = cross(e1, e2);
+                float lightCrossLen = length(lightCross);
+                vec3 lightN = (lightCrossLen > 1e-8) ? (lightCross / lightCrossLen) : vec3(0.0, -1.0, 0.0);
+
+                vec3 toLight = lightPos - hit.pos;
+                float distSq = dot(toLight, toLight);
+                float dist = sqrt(max(distSq, 1e-12));
+                vec3 L = toLight / dist;
+
+                float NdotL = dot(hit.shadingN, L);
+                float cosLightRaw = dot(lightN, -L);
+                float cosLight = lightDoubleSided ? abs(cosLightRaw) : cosLightRaw;
+
+                if (NdotL > 1e-5 && cosLight > 1e-4 && dist > 1e-4) {
+                    vec3 shadowOrigin = OffsetRayOrigin(hit.pos, hit.geomN, L);
+                    vec3 shadowToLight = lightPos - shadowOrigin;
+                    float shadowDist = length(shadowToLight);
+                    float shadowProj = dot(shadowToLight, L);
+                    bool occluded = false;
+                    if (shadowDist > 1e-4 && shadowProj > 1e-4) {
+                        HitInfo shadowHit;
+                        uint shadowCost;
+                        occluded = TraceBVH(shadowOrigin, L, 1e-4, shadowProj * (1.0 - 1e-4), true, shadowHit, shadowCost);
+                    }
+                    if (!occluded) {
+                        float area = max(light.v0_area.w, 1e-8);
+                        float lightPdf = (light.emission_pdf.a * distSq) / (area * cosLight);
+                        vec3 f = EvalBSDF(mat, hit.shadingN, V, L, enableOrenNayar);
+                        float bsdfPdf = EvalBSDFPdf(mat, hit.shadingN, V, L);
+                        if (lightPdf > 1e-8 && bsdfPdf > 1e-8) {
+                            float wNEE = PowerHeuristic(lightPdf, bsdfPdf);
+                            radiance += throughput * f * light.emission_pdf.rgb * (NdotL * wNEE / lightPdf);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Sample BSDF for next bounce
+        BSDFSample bsdfSample = SampleBSDF(mat, hit.shadingN, V, hit.frontFace, enableOrenNayar, rngState);
+        if (bsdfSample.pdf <= 0.0 || dot(bsdfSample.weight, bsdfSample.weight) <= 0.0) {
+            break;
+        }
+
+        if (dot(bsdfSample.dir, hit.shadingN) > 0.0 && dot(bsdfSample.dir, hit.geomN) <= 1e-5) {
+            bool isSmoothMirror = (clamp(mat.pbrParams.x, 0.0, 1.0) > 0.95 &&
+                                   clamp(mat.albedo_roughness.a, 0.0, 1.0) <= 0.02);
+            if (isSmoothMirror && bsdfSample.isDelta) {
+                vec3 geomRefl = normalize(reflect(-V, hit.geomN));
+                if (dot(geomRefl, hit.geomN) > 1e-5) {
+                    bsdfSample.dir = geomRefl;
+                } else {
+                    break;
+                }
+            } else if (clamp(mat.pbrParams.z, 0.0, 1.0) <= 1e-5) {
+                break;
+            }
+        }
+
+        throughput *= bsdfSample.weight;
+        prevWasDelta = bsdfSample.isDelta;
+        prevBsdfPdf = bsdfSample.pdf;
+
+        rayOrigin = OffsetRayOrigin(hit.pos, hit.geomN, bsdfSample.dir);
+        rayDir = bsdfSample.dir;
+
+        if (enableRR && bounce >= rrMinBounce) {
+            float maxComp = max(throughput.r, max(throughput.g, throughput.b));
+            float surviveProb = clamp(maxComp, 0.05, 0.95);
+            if (RandFloat(rngState) > surviveProb) {
+                break;
+            }
+            throughput /= surviveProb;
+        }
+    }
+
+    return radiance;
+}
+
+void main() {
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    int width = int(u_Params.dims_sample.x);
+    int height = int(u_Params.dims_sample.y);
+    if (pixel.x >= width || pixel.y >= height) {
+        return;
+    }
+
+    uint frameIndex = u_Params.dims_sample.z;
+    uint sampleCount = u_Params.dims_sample.w;
+    uint spp = max(u_Params.config.y, 1u);
+
+    uint seed = uint(pixel.x) * 1973u ^ uint(pixel.y) * 9277u ^ (frameIndex + 1u) * 26699u;
+    uint rngState = PCGHash(seed);
+    PCGNext(rngState);
+
+    // Reference CameraUBO fields not directly needed in unprojection so full UBO layout remains active
+    if (u_Camera.near_far_aspect_pad.w < -1e9 &&
+        (u_Camera.view[3][3] + u_Camera.projection[3][3] + u_Camera.position_fov.w) > 1e9) {
+        rngState ^= 1u;
+    }
+
+    vec3 frameSum = vec3(0.0);
+    vec4 primaryAlbedo = vec4(0.0);
+    vec4 primaryNormal = vec4(0.0);
+    float primaryHeatmap = 0.0;
+
+    for (uint s = 0u; s < spp; ++s) {
+        vec4 sAlbedo;
+        vec4 sNormal;
+        float sHeat;
+        vec3 sampleColor = TracePath(pixel, s, rngState, sAlbedo, sNormal, sHeat);
+
+        if (s == 0u) {
+            primaryAlbedo = sAlbedo;
+            primaryNormal = sNormal;
+            primaryHeatmap = sHeat;
+        }
+
+        if (any(isnan(sampleColor)) || any(isinf(sampleColor))) {
+            sampleColor = vec3(0.0);
+        }
+        frameSum += clamp(sampleColor, vec3(0.0), vec3(1e4));
+    }
+
+    vec3 prev = (sampleCount > 0u) ? imageLoad(uAccumImage, pixel).rgb : vec3(0.0);
+    vec3 accum = (prev * float(sampleCount) + frameSum) / float(sampleCount + spp);
+
+    imageStore(uAccumImage, pixel, vec4(accum, 1.0));
+    imageStore(uAlbedoImage, pixel, primaryAlbedo);
+    imageStore(uNormalImage, pixel, primaryNormal);
+    imageStore(uHeatmapImage, pixel, vec4(primaryHeatmap, 0.0, 0.0, 1.0));
+}

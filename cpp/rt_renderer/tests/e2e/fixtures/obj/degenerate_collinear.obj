@@ -1,0 +1,24 @@
+# 2 valid triangles + 3 collinear triangles + 1 zero-area collapsed triangle
+v 0.0 0.0 0.0
+v 1.0 0.0 0.0
+v 1.0 1.0 0.0
+v 0.0 1.0 0.0
+# Collinear points along X axis
+v 2.0 0.0 0.0
+v 3.0 0.0 0.0
+v 4.0 0.0 0.0
+v 5.0 0.0 0.0
+
+vn 0.0 0.0 1.0
+
+# 2 valid triangles
+f 1//1 2//1 3//1
+f 1//1 3//1 4//1
+
+# 3 collinear triangles (zero cross-product area)
+f 1//1 2//1 5//1
+f 2//1 5//1 6//1
+f 5//1 6//1 7//1
+
+# 1 zero-area collapsed triangle (repeated vertex)
+f 1//1 1//1 2//1
