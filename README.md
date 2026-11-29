@@ -6,6 +6,14 @@ Decoupled Hybrid **C++20 / Python World Model, Reinforcement Learning & OpenGL 4
 
 ## Viewport & Path Tracer Showcase
 
+### RealityTransformer Studio — Live Jolt High-Fidelity + C++ ONNX Ghost World Model
+
+![RealityTransformer Studio — Live Jolt High-Fidelity + C++ ONNX Ghost World Model](docs/images/realitytransformer_studio_live.jpg)
+
+*Interactive Dear ImGui Docking Studio running **Live Jolt High-Fidelity (`Stage 2`) physics** alongside the **C++20 ONNX Runtime World Model (`0.79 ms` CPU, `58.5 FPS` real-time)**. During the rover–block collision near the steel ramp (`Step 119`, `t = 1.98 s`), the World Model's epistemic ensemble disagreement rises (`Epistemic Std = 0.38`), automatically tinting the holographic Ghost World-Model overlay **magenta** while surfacing live position drift (`Rover Drift`, `Block Drift`), regime/re-anchor controls (`World Model Studio`), real-time PBR material sliders (`Material Editor`), path-tracer & A-Trous denoiser settings (`Render Controls`), and frame telemetry (`Telemetry`).*
+
+### Offline Compute Path-Traced & Live Viewport Renders
+
 | Compute Path-Traced + A-Trous Denoised Ghost World Model (`worldmodel_replay`) | Live Jolt Hi-Fi + C++ ONNX Ghost Overlay (`worldmodel_live`, `0.19 ms` CPU) |
 | :---: | :---: |
 | ![Compute Path-Traced RoverPusher3D with Cyan World-Model Ghost Overlay](docs/images/phase4_pathtraced_ghost.png) | ![Live Jolt High-Fidelity + C++ ONNX Raster PBR with Uncertainty-Tinted Ghost](docs/images/phase4_live_ghost_raster.png) |
