@@ -12,6 +12,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(RT_BUILD_SIM_CORE "Build headless C++20 simulation core (zero OpenGL/ImGui)" ON)
+option(RT_BUILD_USD "Build zero-dependency OpenUSD (.usda) schema & state bridge library" ON)
 option(RT_BUILD_TESTS "Build C++ unit, determinism, and throughput tests" ON)
 option(RT_BUILD_PYTHON "Build nanobind zero-copy Python extension (_rt_core)" OFF)
 option(RT_BUILD_INFERENCE "Build standalone ONNX Runtime C++ inference library" OFF)
@@ -23,6 +24,10 @@ endif()
 
 if(RT_BUILD_SIM_CORE)
     add_subdirectory(cpp/rt_sim_core)
+endif()
+
+if(RT_BUILD_USD AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/cpp/rt_usd/CMakeLists.txt")
+    add_subdirectory(cpp/rt_usd)
 endif()
 
 if(RT_BUILD_PYTHON AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/cpp/rt_py/CMakeLists.txt")
