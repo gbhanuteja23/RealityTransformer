@@ -74,6 +74,17 @@ if ($Command -eq "build-windows") {
     if (Test-Path $OrtDll) {
         Copy-Item $OrtDll $WinBinDir -Force
     }
+    $DefaultLayout = Join-Path $RepoWin "cpp\rt_renderer\src\editor\studio_layout.ini"
+    $WinLayout = Join-Path $WinBinDir "studio_layout.ini"
+    if ((Test-Path $DefaultLayout) -and -not (Test-Path $WinLayout)) {
+        Copy-Item $DefaultLayout $WinLayout
+    }
+    $UiFont = Join-Path $RepoWin "cpp\rt_renderer\assets\fonts\Roboto-Medium.ttf"
+    if (Test-Path $UiFont) {
+        $WinFontDir = Join-Path $WinBinDir "fonts"
+        New-Item -ItemType Directory -Force -Path $WinFontDir | Out-Null
+        Copy-Item $UiFont $WinFontDir -Force
+    }
 
     Write-Host "[Windows MSVC] Native binaries copied to: $WinBinDir" -ForegroundColor Green
     Write-Host "Example launch:" -ForegroundColor Yellow

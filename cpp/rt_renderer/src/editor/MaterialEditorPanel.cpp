@@ -25,6 +25,10 @@ bool MaterialEditorPanel::OnImGuiRender(Scene& scene) {
         m_SelectedIndex = 0;
     }
 
+    const float neededLabel = ImGui::CalcTextSize("Emission Strength").x + ImGui::GetStyle().ItemInnerSpacing.x + 8.0f;
+    const float labelSpace = std::min(neededLabel, ImGui::GetContentRegionAvail().x * 0.52f);
+    ImGui::PushItemWidth(-labelSpace);
+
     const char* currentLabel = scene.materials[static_cast<size_t>(m_SelectedIndex)].name.c_str();
     if (ImGui::BeginCombo("Material", currentLabel)) {
         for (int i = 0; i < count; ++i) {
@@ -74,6 +78,7 @@ bool MaterialEditorPanel::OnImGuiRender(Scene& scene) {
         scene.MarkMaterialsDirty();
     }
 
+    ImGui::PopItemWidth();
     ImGui::End();
     return changed;
 }

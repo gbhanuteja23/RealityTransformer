@@ -47,6 +47,9 @@ struct CLIOptions {
     bool verifyOnly = false;
     bool headless = false;
     bool forceVisible = false;
+    bool resetLayout = false;
+    bool widthExplicit = false;
+    bool heightExplicit = false;
     uint64_t maxFrames = 0;
     uint32_t width = 1280;
     uint32_t height = 720;
@@ -57,6 +60,7 @@ struct CLIOptions {
     std::string onnxArg;
     std::string replayArg;
     std::string regimeArg = "hifi";
+    std::string layoutIniArg;
     bool parseError = false;
     std::string errorMsg;
 };
@@ -101,6 +105,8 @@ void PrintUsage() {
         << "  --onnx <path>          ONNX World Model path (for worldmodel_live)\n"
         << "  --replay <path>        Ghost trajectory JSON path (for worldmodel_replay)\n"
         << "  --regime <r>           nominal | hifi (for worldmodel_live, default: hifi)\n"
+        << "  --layout-ini <path>    ImGui layout persistence file (default: <exe_dir>/studio_layout.ini)\n"
+        << "  --reset-layout         Reset interactive Studio panel layout to defaults\n"
         << "  --screenshot <path>    Export final rendered viewport to PPM\n";
 }
 
@@ -116,6 +122,8 @@ CLIOptions ParseCLI(int argc, char** argv) {
             opts.headless = true;
         } else if (arg == "--visible") {
             opts.forceVisible = true;
+        } else if (arg == "--reset-layout") {
+            opts.resetLayout = true;
         } else if (arg == "--frames") {
             if (i + 1 >= argc) {
                 opts.parseError = true;
@@ -139,11 +147,18 @@ CLIOptions ParseCLI(int argc, char** argv) {
                 opts.errorMsg = std::string("Invalid positive integer for ") + std::string(arg);
                 return opts;
             }
-            if (arg == "--width") opts.width = static_cast<uint32_t>(v);
-            else if (arg == "--height") opts.height = static_cast<uint32_t>(v);
-            else opts.samplesPerFrame = static_cast<uint32_t>(v);
+            if (arg == "--width") {
+                opts.width = static_cast<uint32_t>(v);
+                opts.widthExplicit = true;
+            } else if (arg == "--height") {
+                opts.height = static_cast<uint32_t>(v);
+                opts.heightExplicit = true;
+            } else {
+                opts.samplesPerFrame = static_cast<uint32_t>(v);
+            }
         } else if (arg == "--scene" || arg == "--mode" || arg == "--screenshot" ||
-                   arg == "--onnx" || arg == "--replay" || arg == "--regime") {
+                   arg == "--onnx" || arg == "--replay" || arg == "--regime" ||
+                   arg == "--layout-ini") {
             if (i + 1 >= argc) {
                 opts.parseError = true;
                 opts.errorMsg = std::string(arg) + " requires an argument";
@@ -156,6 +171,7 @@ CLIOptions ParseCLI(int argc, char** argv) {
             else if (arg == "--onnx") opts.onnxArg = val;
             else if (arg == "--replay") opts.replayArg = val;
             else if (arg == "--regime") opts.regimeArg = val;
+            else if (arg == "--layout-ini") opts.layoutIniArg = val;
         } else {
             opts.parseError = true;
             opts.errorMsg = std::string("Unknown argument: ") + std::string(arg);
@@ -392,14 +408,24 @@ protected:
             return false;
         }
 
-        m_Scene.camera.SetViewportSize(m_CLI.width, m_CLI.height);
-        m_ViewportRenderer = ViewportRenderer::Create(m_CLI.width, m_CLI.height, PathTracer::ResolveDefaultShadersDir());
+        const uint32_t initW = (GetWindow().GetWidth() > 0u) ? GetWindow().GetWidth() : m_CLI.width;
+        const uint32_t initH = (GetWindow().GetHeight() > 0u) ? GetWindow().GetHeight() : m_CLI.height;
+        m_Scene.camera.SetViewportSize(initW, initH);
+        m_ViewportRenderer = ViewportRenderer::Create(initW, initH, PathTracer::ResolveDefaultShadersDir());
         if (!m_ViewportRenderer || !m_ViewportRenderer->IsValid()) {
             Logger::Error("Studio", "Failed to create ViewportRenderer");
             return false;
         }
 
         if (!m_CLI.headless) {
+            if (!m_CLI.layoutIniArg.empty()) {
+                m_ImGui.SetIniFilePath(m_CLI.layoutIniArg);
+            }
+            m_ImGui.EnableDefaultStudioLayout(true);
+            m_ImGui.SetExitCallback([this]() { RequestExit(); });
+            if (m_CLI.resetLayout) {
+                m_ImGui.RequestResetLayout();
+            }
             if (!m_ImGui.Init(GetWindow().GetNativeWindow())) {
                 Logger::Error("Studio", "Failed to initialize ImGuiLayer");
                 return false;
@@ -420,8 +446,12 @@ protected:
             return;
         }
 
-        if (!m_CLI.headless && (m_ViewportPanel.IsHovered() || m_ViewportPanel.IsFocused())) {
-            m_Scene.camera.UpdateFromInput(deltaTime, true);
+        if (!m_CLI.headless) {
+            Input::SetViewportHovered(m_ViewportPanel.IsHovered());
+            Input::SetViewportFocused(m_ViewportPanel.IsFocused());
+            if (m_ViewportPanel.IsHovered() || m_ViewportPanel.IsFocused() || Input::IsCursorCaptured()) {
+                m_Scene.camera.UpdateFromInput(deltaTime, true);
+            }
         }
 
         if (m_PlayingWM && m_WorldModel.GetMode() == WorldModelMode::LiveSimulation) {
@@ -510,7 +540,7 @@ private:
 } // namespace
 
 int main(int argc, char** argv) {
-    const CLIOptions opts = ParseCLI(argc, argv);
+    CLIOptions opts = ParseCLI(argc, argv);
     if (opts.parseError) {
         std::cerr << "Error: " << opts.errorMsg << "\n\n";
         PrintUsage();
@@ -524,10 +554,24 @@ int main(int argc, char** argv) {
         return RunVerifyOnly(opts);
     }
 
+    if (!opts.headless && opts.layoutIniArg.empty()) {
+        std::error_code ec;
+        std::filesystem::path exePath = (argc > 0 && argv[0] != nullptr)
+            ? std::filesystem::weakly_canonical(std::filesystem::path(argv[0]), ec)
+            : std::filesystem::path{};
+        if (!ec && exePath.has_parent_path()) {
+            opts.layoutIniArg = (exePath.parent_path() / "studio_layout.ini").string();
+        } else {
+            opts.layoutIniArg = "studio_layout.ini";
+        }
+    }
+
     RealityTransformer::ApplicationConfig config;
     config.window.title = "RealityTransformer Studio";
-    config.window.width = opts.width;
-    config.window.height = opts.height;
+    const bool interactiveDefaultSize = !opts.headless && !opts.widthExplicit && !opts.heightExplicit;
+    config.window.width = interactiveDefaultSize ? 1600u : opts.width;
+    config.window.height = interactiveDefaultSize ? 900u : opts.height;
+    config.window.maximized = interactiveDefaultSize;
     config.window.visible = opts.forceVisible || !opts.headless;
     config.window.vsync = !opts.headless;
     config.window.debugContext = true;

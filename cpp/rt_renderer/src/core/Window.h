@@ -17,6 +17,7 @@ struct WindowSpec {
     uint32_t height = 720;
     bool vsync = true;
     bool visible = true;        // false for headless/CI/CTest offscreen contexts
+    bool maximized = false;     // true for interactive Studio default maximized launch
     bool debugContext = true;   // enables GLFW_OPENGL_DEBUG_CONTEXT + KHR_debug
     int glMajor = 4;
     int glMinor = 6;

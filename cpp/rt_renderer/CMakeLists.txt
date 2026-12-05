@@ -237,6 +237,29 @@ target_link_libraries(RealityTransformer PRIVATE
     RealityCompilerOptions
 )
 
+set(RT_DEFAULT_LAYOUT_INI "${CMAKE_CURRENT_SOURCE_DIR}/src/editor/studio_layout.ini")
+set(RT_UI_FONT_FILE "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/Roboto-Medium.ttf")
+if(NOT CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    if(WIN32)
+        set(RT_STAGE_BIN_DIR "${CMAKE_SOURCE_DIR}/build/bin/win64")
+    else()
+        set(RT_STAGE_BIN_DIR "${CMAKE_SOURCE_DIR}/build/bin")
+    endif()
+else()
+    set(RT_STAGE_BIN_DIR "")
+endif()
+
+add_custom_command(TARGET RealityTransformer POST_BUILD
+    COMMAND "${CMAKE_COMMAND}"
+        "-DSRC_EXE=$<TARGET_FILE:RealityTransformer>"
+        "-DTARGET_DIR=$<TARGET_FILE_DIR:RealityTransformer>"
+        "-DDEFAULT_INI=${RT_DEFAULT_LAYOUT_INI}"
+        "-DUI_FONT=${RT_UI_FONT_FILE}"
+        "-DSTAGE_DIR=${RT_STAGE_BIN_DIR}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/StageStudioOutput.cmake"
+    COMMENT "Staging RealityTransformer binary, UI font, and default studio_layout.ini"
+)
+
 # ------------------------------------------------------------------------------
 # Tests & Optional Legacy Samples
 # ------------------------------------------------------------------------------

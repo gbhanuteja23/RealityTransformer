@@ -131,6 +131,7 @@ std::optional<Window> Window::Create(const WindowSpec& spec) {
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
     glfwWindowHint(GLFW_VISIBLE, spec.visible ? GLFW_TRUE : GLFW_FALSE);
+    glfwWindowHint(GLFW_MAXIMIZED, (spec.visible && spec.maximized) ? GLFW_TRUE : GLFW_FALSE);
     glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, spec.debugContext ? GLFW_TRUE : GLFW_FALSE);
 
     const int reqW = spec.width > 0 ? static_cast<int>(spec.width) : 1;

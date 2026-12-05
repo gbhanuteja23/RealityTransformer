@@ -54,6 +54,10 @@ bool WorldModelPanel::OnImGuiRender(WorldModelBridge& bridge, Scene& scene, bool
         mutated = true;
     }
 
+    const float neededLabel = ImGui::CalcTextSize("Ghost Re-Anchor Horizon").x + ImGui::GetStyle().ItemInnerSpacing.x + 8.0f;
+    const float labelSpace = std::min(neededLabel, ImGui::GetContentRegionAvail().x * 0.58f);
+    ImGui::PushItemWidth(-labelSpace);
+
     if (mode == WorldModelMode::LiveSimulation) {
         bool hiFi = tel.highFidelityRegime;
         if (ImGui::Checkbox("High-Fidelity Physics Regime (Stage 2)", &hiFi)) {
@@ -72,6 +76,8 @@ bool WorldModelPanel::OnImGuiRender(WorldModelBridge& bridge, Scene& scene, bool
             mutated = true;
         }
     }
+
+    ImGui::PopItemWidth();
 
     ImGui::Separator();
     ImGui::Text("Rover Drift:         %.4f m", tel.roverDriftM);

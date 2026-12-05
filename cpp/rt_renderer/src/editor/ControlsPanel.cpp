@@ -21,6 +21,10 @@ bool ControlsPanel::OnImGuiRender(RenderMode& mode, PathTracerSettings& settings
         "BVHHeatmap"
     };
 
+    const float neededLabel = ImGui::CalcTextSize("Samples / Frame").x + ImGui::GetStyle().ItemInnerSpacing.x + 8.0f;
+    const float labelSpace = std::min(neededLabel, ImGui::GetContentRegionAvail().x * 0.45f);
+    ImGui::PushItemWidth(-labelSpace);
+
     int modeIdx = static_cast<int>(mode);
     if (modeIdx < 0 || modeIdx >= 5) {
         modeIdx = 0;
@@ -45,11 +49,25 @@ bool ControlsPanel::OnImGuiRender(RenderMode& mode, PathTracerSettings& settings
         changed = true;
     }
 
+    const float availW = ImGui::GetContentRegionAvail().x;
+    const float checkboxRowNeed =
+        ImGui::CalcTextSize("Russian Roulette").x +
+        ImGui::CalcTextSize("Next Event Estimation (NEE)").x +
+        ImGui::CalcTextSize("Oren-Nayar Diffuse").x +
+        ImGui::GetFrameHeight() * 3.0f + ImGui::GetStyle().ItemSpacing.x * 6.0f;
+    const bool inlineCheckboxes = (availW >= checkboxRowNeed);
+
     if (ImGui::Checkbox("Russian Roulette", &settings.enableRR)) {
         changed = true;
     }
+    if (inlineCheckboxes) {
+        ImGui::SameLine();
+    }
     if (ImGui::Checkbox("Next Event Estimation (NEE)", &settings.enableNEE)) {
         changed = true;
+    }
+    if (inlineCheckboxes) {
+        ImGui::SameLine();
     }
     if (ImGui::Checkbox("Oren-Nayar Diffuse", &settings.enableOrenNayar)) {
         changed = true;
@@ -70,6 +88,7 @@ bool ControlsPanel::OnImGuiRender(RenderMode& mode, PathTracerSettings& settings
         changed = true;
     }
 
+    ImGui::PopItemWidth();
     ImGui::End();
     return changed;
 }

@@ -1,5 +1,8 @@
 #pragma once
 
+#include <functional>
+#include <string>
+
 struct GLFWwindow;
 
 namespace RealityTransformer {
@@ -11,6 +14,13 @@ public:
 
     ImGuiLayer(const ImGuiLayer&) = delete;
     ImGuiLayer& operator=(const ImGuiLayer&) = delete;
+
+    void SetIniFilePath(std::string path);
+    void EnableDefaultStudioLayout(bool enable = true);
+    void RequestResetLayout();
+    void SetExitCallback(std::function<void()> callback);
+    void SetFontSize(float sizePx);
+    float GetFontSize() const noexcept { return m_FontSize; }
 
     bool Init(GLFWwindow* window);
     void Shutdown();
@@ -24,9 +34,21 @@ public:
     bool IsInitialized() const noexcept { return m_Initialized; }
 
 private:
+    void BuildDefaultStudioLayout(unsigned int dockspaceID, float width, float height);
+    void ApplyStyleForFontSize();
+    void RegisterSettingsHandler();
+
     GLFWwindow* m_Window = nullptr;
     bool m_Initialized = false;
     bool m_InFrame = false;
+    bool m_DefaultStudioLayout = false;
+    bool m_ResetLayoutRequested = false;
+    bool m_RunningInWSL = false;
+    bool m_UseSoftwareCursor = false;
+    float m_FontSize = 22.0f;
+    float m_AppliedFontSize = 0.0f;
+    std::string m_IniFilePath;
+    std::function<void()> m_ExitCallback;
 };
 
 } // namespace RealityTransformer

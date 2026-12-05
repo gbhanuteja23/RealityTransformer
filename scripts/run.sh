@@ -23,6 +23,13 @@ ensure_binaries() {
         cp "${REPO_ROOT}/build/linux-wsl-renderer/cpp/rt_sim_core/bench_throughput" "${BIN_DIR}/"
         cp "${REPO_ROOT}/build/linux-wsl-renderer/cpp/rt_inference/rt_infer_verify" "${BIN_DIR}/"
         cp "${REPO_ROOT}/third_party/onnxruntime/lib/"libonnxruntime* "${BIN_DIR}/"
+        if [[ ! -f "${BIN_DIR}/studio_layout.ini" && -f "${REPO_ROOT}/cpp/rt_renderer/src/editor/studio_layout.ini" ]]; then
+            cp "${REPO_ROOT}/cpp/rt_renderer/src/editor/studio_layout.ini" "${BIN_DIR}/studio_layout.ini"
+        fi
+        if [[ -f "${REPO_ROOT}/cpp/rt_renderer/assets/fonts/Roboto-Medium.ttf" ]]; then
+            mkdir -p "${BIN_DIR}/fonts"
+            cp "${REPO_ROOT}/cpp/rt_renderer/assets/fonts/Roboto-Medium.ttf" "${BIN_DIR}/fonts/"
+        fi
     fi
 }
 
@@ -41,12 +48,19 @@ run_headless_gl() {
         xvfb-run -a -s "-screen 0 1280x720x24" "$@"
 }
 
+run_interactive_gl() {
+    # Force XWayland/X11 under WSLg to avoid Weston's stale 1280x720 Wayland CSD shadow
+    # artifact when maximizing GLFW windows, while keeping NVIDIA D3D12 hardware acceleration.
+    env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 \
+        MESA_D3D12_DEFAULT_ADAPTER_NAME="${MESA_D3D12_DEFAULT_ADAPTER_NAME:-NVIDIA}" \
+        "$@"
+}
+
 case "${CMD}" in
     studio)
         ensure_binaries
         echo "[Studio] Launching Live Jolt High-Fidelity + C++ ONNX Ghost World Model..."
-        MESA_D3D12_DEFAULT_ADAPTER_NAME="${MESA_D3D12_DEFAULT_ADAPTER_NAME:-NVIDIA}" \
-            "${BIN_DIR}/RealityTransformer" \
+        run_interactive_gl "${BIN_DIR}/RealityTransformer" \
             --scene worldmodel_live \
             --onnx "${EXAMPLES_DIR}/rover_hifi_wm.onnx" \
             --regime hifi \
@@ -57,8 +71,7 @@ case "${CMD}" in
     studio-replay)
         ensure_binaries
         echo "[Studio] Launching Offline Compute Path-Traced Replay (ghost_trajectory_hifi.json)..."
-        MESA_D3D12_DEFAULT_ADAPTER_NAME="${MESA_D3D12_DEFAULT_ADAPTER_NAME:-NVIDIA}" \
-            "${BIN_DIR}/RealityTransformer" \
+        run_interactive_gl "${BIN_DIR}/RealityTransformer" \
             --scene worldmodel_replay \
             --replay "${EXAMPLES_DIR}/ghost_trajectory_hifi.json" \
             --mode pathtraced \
@@ -68,8 +81,7 @@ case "${CMD}" in
 
     studio-cornell)
         ensure_binaries
-        MESA_D3D12_DEFAULT_ADAPTER_NAME="${MESA_D3D12_DEFAULT_ADAPTER_NAME:-NVIDIA}" \
-            "${BIN_DIR}/RealityTransformer" \
+        run_interactive_gl "${BIN_DIR}/RealityTransformer" \
             --scene cornell \
             --mode pathtraced \
             --samples 2 \
@@ -78,8 +90,7 @@ case "${CMD}" in
 
     studio-showcase)
         ensure_binaries
-        MESA_D3D12_DEFAULT_ADAPTER_NAME="${MESA_D3D12_DEFAULT_ADAPTER_NAME:-NVIDIA}" \
-            "${BIN_DIR}/RealityTransformer" \
+        run_interactive_gl "${BIN_DIR}/RealityTransformer" \
             --scene pbr_showcase \
             --mode pathtraced \
             --samples 2 \
