@@ -1,0 +1,287 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1.0
+    upAxis = "Z"
+)
+
+def Xform "World"
+{
+    def PhysicsScene "PhysicsScene"
+    {
+    }
+
+    def Scope "Materials"
+    {
+        def Material "LabFloor" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:staticFriction = 0.70
+            float physics:dynamicFriction = 0.60
+            float physics:restitution = 0.04
+            token outputs:surface.connect = </World/Materials/LabFloor/PreviewSurface.outputs:surface>
+
+            def Shader "PreviewSurface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.16, 0.19, 0.24)
+                float inputs:roughness = 0.45
+                float inputs:metallic = 0.12
+                float inputs:ior = 1.5
+                float inputs:opacity = 1.0
+                token outputs:surface
+            }
+        }
+
+        def Material "RobotBaseMat" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:staticFriction = 0.55
+            float physics:dynamicFriction = 0.50
+            float physics:restitution = 0.08
+            token outputs:surface.connect = </World/Materials/RobotBaseMat/PreviewSurface.outputs:surface>
+
+            def Shader "PreviewSurface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.28, 0.32, 0.38)
+                float inputs:roughness = 0.32
+                float inputs:metallic = 0.68
+                float inputs:ior = 1.5
+                float inputs:opacity = 1.0
+                token outputs:surface
+            }
+        }
+
+        def Material "ArmLinkMat" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:staticFriction = 0.50
+            float physics:dynamicFriction = 0.42
+            float physics:restitution = 0.10
+            token outputs:surface.connect = </World/Materials/ArmLinkMat/PreviewSurface.outputs:surface>
+
+            def Shader "PreviewSurface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.18, 0.68, 0.92)
+                float inputs:roughness = 0.26
+                float inputs:metallic = 0.55
+                float inputs:ior = 1.5
+                float inputs:opacity = 1.0
+                token outputs:surface
+            }
+        }
+
+        def Material "EndEffectorMat"
+        {
+            token outputs:surface.connect = </World/Materials/EndEffectorMat/PreviewSurface.outputs:surface>
+
+            def Shader "PreviewSurface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.94, 0.44, 0.72)
+                color3f inputs:emissiveColor = (0.85, 0.28, 0.62)
+                float inputs:roughness = 0.22
+                float inputs:metallic = 0.30
+                float inputs:ior = 1.5
+                float inputs:opacity = 1.0
+                token outputs:surface
+            }
+        }
+
+        def Material "TargetCubeMat" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:staticFriction = 0.80
+            float physics:dynamicFriction = 0.68
+            float physics:restitution = 0.12
+            token outputs:surface.connect = </World/Materials/TargetCubeMat/PreviewSurface.outputs:surface>
+
+            def Shader "PreviewSurface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.86, 0.52, 0.18)
+                float inputs:roughness = 0.40
+                float inputs:metallic = 0.10
+                float inputs:ior = 1.5
+                float inputs:opacity = 1.0
+                token outputs:surface
+            }
+        }
+
+        def Material "TargetSphereMat" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:staticFriction = 0.35
+            float physics:dynamicFriction = 0.28
+            float physics:restitution = 0.45
+            token outputs:surface.connect = </World/Materials/TargetSphereMat/PreviewSurface.outputs:surface>
+
+            def Shader "PreviewSurface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.28, 0.84, 0.56)
+                float inputs:roughness = 0.18
+                float inputs:metallic = 0.75
+                float inputs:ior = 1.5
+                float inputs:opacity = 1.0
+                token outputs:surface
+            }
+        }
+
+        def Material "WedgeMat" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:staticFriction = 0.60
+            float physics:dynamicFriction = 0.52
+            float physics:restitution = 0.08
+            token outputs:surface.connect = </World/Materials/WedgeMat/PreviewSurface.outputs:surface>
+
+            def Shader "PreviewSurface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.48, 0.54, 0.66)
+                float inputs:roughness = 0.36
+                float inputs:metallic = 0.40
+                float inputs:ior = 1.5
+                float inputs:opacity = 1.0
+                token outputs:surface
+            }
+        }
+    }
+
+    def Cube "LabFloor" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsCollisionAPI"]
+    )
+    {
+        double size = 2.0
+        rel material:binding = </World/Materials/LabFloor>
+        rel material:binding:physics = </World/Materials/LabFloor>
+        bool physics:collisionEnabled = true
+        double3 xformOp:translate = (0.0, 0.0, -0.1)
+        quatf xformOp:orient = (1.0, 0.0, 0.0, 0.0)
+        float3 xformOp:scale = (4.5, 4.5, 0.1)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Cylinder "RobotBase" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsCollisionAPI"]
+    )
+    {
+        double radius = 0.42
+        double height = 0.50
+        token axis = "Z"
+        rel material:binding = </World/Materials/RobotBaseMat>
+        rel material:binding:physics = </World/Materials/RobotBaseMat>
+        bool physics:collisionEnabled = true
+        double3 xformOp:translate = (0.0, 0.0, 0.25)
+        quatf xformOp:orient = (1.0, 0.0, 0.0, 0.0)
+        float3 xformOp:scale = (1.0, 1.0, 1.0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Xform "ArmPivot"
+    {
+        double3 xformOp:translate = (0.0, 0.0, 0.55)
+        quatf xformOp:orient = (1.0, 0.0, 0.0, 0.0)
+        float3 xformOp:scale = (1.0, 1.0, 1.0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+        def Cube "LowerLink" (
+            prepend apiSchemas = ["MaterialBindingAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI", "PhysicsCollisionAPI"]
+        )
+        {
+            double size = 2.0
+            rel material:binding = </World/Materials/ArmLinkMat>
+            rel material:binding:physics = </World/Materials/ArmLinkMat>
+            bool physics:rigidBodyEnabled = true
+            bool physics:kinematicEnabled = true
+            bool physics:collisionEnabled = true
+            float physics:mass = 2.5
+            double3 xformOp:translate = (0.0, 0.0, 0.45)
+            float3 xformOp:rotateXYZ = (0.0, 18.0, 0.0)
+            float3 xformOp:scale = (0.12, 0.14, 0.45)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+        }
+
+        def Sphere "EndEffector" (
+            prepend apiSchemas = ["MaterialBindingAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI", "PhysicsCollisionAPI"]
+        )
+        {
+            double radius = 0.18
+            rel material:binding = </World/Materials/EndEffectorMat>
+            bool physics:rigidBodyEnabled = true
+            bool physics:kinematicEnabled = true
+            bool physics:collisionEnabled = true
+            float physics:mass = 0.6
+            double3 xformOp:translate = (0.38, 0.0, 0.92)
+            quatf xformOp:orient = (1.0, 0.0, 0.0, 0.0)
+            float3 xformOp:scale = (1.0, 1.0, 1.0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+        }
+    }
+
+    def Cube "TargetCube" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI", "PhysicsCollisionAPI"]
+    )
+    {
+        double size = 2.0
+        rel material:binding = </World/Materials/TargetCubeMat>
+        rel material:binding:physics = </World/Materials/TargetCubeMat>
+        bool physics:rigidBodyEnabled = true
+        bool physics:collisionEnabled = true
+        float physics:mass = 1.8
+        double3 xformOp:translate = (1.35, -0.65, 0.45)
+        float3 xformOp:rotateXYZ = (0.0, 0.0, 28.0)
+        float3 xformOp:scale = (0.40, 0.25, 0.45)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"]
+    }
+
+    def Sphere "TargetSphere" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI", "PhysicsCollisionAPI"]
+    )
+    {
+        double radius = 0.34
+        rel material:binding = </World/Materials/TargetSphereMat>
+        rel material:binding:physics = </World/Materials/TargetSphereMat>
+        bool physics:rigidBodyEnabled = true
+        bool physics:collisionEnabled = true
+        float physics:mass = 1.2
+        double3 xformOp:translate = (-1.25, 0.85, 0.34)
+        quatf xformOp:orient = (1.0, 0.0, 0.0, 0.0)
+        float3 xformOp:scale = (1.0, 1.0, 1.0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Mesh "WedgeRamp" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsCollisionAPI"]
+    )
+    {
+        rel material:binding = </World/Materials/WedgeMat>
+        rel material:binding:physics = </World/Materials/WedgeMat>
+        bool physics:collisionEnabled = true
+        int[] faceVertexCounts = [4, 4, 4, 3, 3]
+        int[] faceVertexIndices = [0, 3, 2, 1, 0, 1, 5, 4, 1, 2, 5, 4, 0, 4, 3, 2, 3, 5]
+        point3f[] points = [(-0.8, -0.5, 0.0), (0.8, -0.5, 0.0), (0.8, 0.5, 0.0), (-0.8, 0.5, 0.0), (-0.8, -0.5, 0.55), (-0.8, 0.5, 0.55)]
+        normal3f[] normals = [
+            (0.0, 0.0, -1.0), (0.0, 0.0, -1.0), (0.0, 0.0, -1.0), (0.0, 0.0, -1.0),
+            (0.0, -1.0, 0.0), (0.0, -1.0, 0.0), (0.0, -1.0, 0.0), (0.0, -1.0, 0.0),
+            (0.325, 0.0, 0.946), (0.325, 0.0, 0.946), (0.325, 0.0, 0.946), (0.325, 0.0, 0.946),
+            (-1.0, 0.0, 0.0), (-1.0, 0.0, 0.0), (-1.0, 0.0, 0.0),
+            (0.0, 1.0, 0.0), (0.0, 1.0, 0.0), (0.0, 1.0, 0.0)
+        ] (
+            interpolation = "faceVarying"
+        )
+        double3 xformOp:translate = (-1.6, -1.1, 0.0)
+        quatf xformOp:orient = (1.0, 0.0, 0.0, 0.0)
+        float3 xformOp:scale = (1.0, 1.0, 1.0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+}

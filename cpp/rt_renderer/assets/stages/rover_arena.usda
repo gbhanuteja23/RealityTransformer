@@ -1,0 +1,268 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1.0
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def PhysicsScene "PhysicsScene"
+    {
+    }
+
+    def Scope "Materials"
+    {
+        def Material "ArenaFloor" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:staticFriction = 0.65
+            float physics:dynamicFriction = 0.55
+            float physics:restitution = 0.05
+            token outputs:surface.connect = </World/Materials/ArenaFloor/PreviewSurface.outputs:surface>
+
+            def Shader "PreviewSurface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.22, 0.24, 0.28)
+                float inputs:roughness = 0.52
+                float inputs:metallic = 0.08
+                float inputs:ior = 1.5
+                float inputs:opacity = 1.0
+                token outputs:surface
+            }
+        }
+
+        def Material "ArenaWall" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:staticFriction = 0.50
+            float physics:dynamicFriction = 0.45
+            float physics:restitution = 0.15
+            token outputs:surface.connect = </World/Materials/ArenaWall/PreviewSurface.outputs:surface>
+
+            def Shader "PreviewSurface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.34, 0.36, 0.40)
+                float inputs:roughness = 0.60
+                float inputs:metallic = 0.10
+                float inputs:ior = 1.5
+                float inputs:opacity = 1.0
+                token outputs:surface
+            }
+        }
+
+        def Material "SteelRamp" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:staticFriction = 0.42
+            float physics:dynamicFriction = 0.36
+            float physics:restitution = 0.10
+            token outputs:surface.connect = </World/Materials/SteelRamp/PreviewSurface.outputs:surface>
+
+            def Shader "PreviewSurface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.45, 0.50, 0.58)
+                float inputs:roughness = 0.28
+                float inputs:metallic = 0.72
+                float inputs:ior = 1.5
+                float inputs:opacity = 1.0
+                token outputs:surface
+            }
+        }
+
+        def Material "RoverBody" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:staticFriction = 0.78
+            float physics:dynamicFriction = 0.65
+            float physics:restitution = 0.06
+            token outputs:surface.connect = </World/Materials/RoverBody/PreviewSurface.outputs:surface>
+
+            def Shader "PreviewSurface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.12, 0.34, 0.68)
+                float inputs:roughness = 0.30
+                float inputs:metallic = 0.35
+                float inputs:ior = 1.5
+                float inputs:opacity = 1.0
+                token outputs:surface
+            }
+        }
+
+        def Material "TargetBlock" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:staticFriction = 0.55
+            float physics:dynamicFriction = 0.48
+            float physics:restitution = 0.10
+            token outputs:surface.connect = </World/Materials/TargetBlock/PreviewSurface.outputs:surface>
+
+            def Shader "PreviewSurface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.72, 0.44, 0.22)
+                float inputs:roughness = 0.48
+                float inputs:metallic = 0.05
+                float inputs:ior = 1.5
+                float inputs:opacity = 1.0
+                token outputs:surface
+            }
+        }
+
+        def Material "GoalPad"
+        {
+            token outputs:surface.connect = </World/Materials/GoalPad/PreviewSurface.outputs:surface>
+
+            def Shader "PreviewSurface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.18, 0.92, 0.86)
+                color3f inputs:emissiveColor = (0.35, 1.40, 1.30)
+                float inputs:roughness = 0.25
+                float inputs:metallic = 0.0
+                float inputs:ior = 1.5
+                float inputs:opacity = 1.0
+                token outputs:surface
+            }
+        }
+    }
+
+    def Cube "ArenaFloor" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsCollisionAPI"]
+    )
+    {
+        double size = 2.0
+        rel material:binding = </World/Materials/ArenaFloor>
+        rel material:binding:physics = </World/Materials/ArenaFloor>
+        bool physics:collisionEnabled = true
+        double3 xformOp:translate = (0.0, -0.1, 0.0)
+        quatf xformOp:orient = (1.0, 0.0, 0.0, 0.0)
+        float3 xformOp:scale = (6.0, 0.1, 6.0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Cube "WallNorth" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsCollisionAPI"]
+    )
+    {
+        double size = 2.0
+        rel material:binding = </World/Materials/ArenaWall>
+        rel material:binding:physics = </World/Materials/ArenaWall>
+        bool physics:collisionEnabled = true
+        double3 xformOp:translate = (0.0, 0.4, -6.1)
+        quatf xformOp:orient = (1.0, 0.0, 0.0, 0.0)
+        float3 xformOp:scale = (6.2, 0.4, 0.1)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Cube "WallSouth" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsCollisionAPI"]
+    )
+    {
+        double size = 2.0
+        rel material:binding = </World/Materials/ArenaWall>
+        rel material:binding:physics = </World/Materials/ArenaWall>
+        bool physics:collisionEnabled = true
+        double3 xformOp:translate = (0.0, 0.4, 6.1)
+        quatf xformOp:orient = (1.0, 0.0, 0.0, 0.0)
+        float3 xformOp:scale = (6.2, 0.4, 0.1)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Cube "WallEast" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsCollisionAPI"]
+    )
+    {
+        double size = 2.0
+        rel material:binding = </World/Materials/ArenaWall>
+        rel material:binding:physics = </World/Materials/ArenaWall>
+        bool physics:collisionEnabled = true
+        double3 xformOp:translate = (6.1, 0.4, 0.0)
+        quatf xformOp:orient = (1.0, 0.0, 0.0, 0.0)
+        float3 xformOp:scale = (0.1, 0.4, 6.0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Cube "WallWest" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsCollisionAPI"]
+    )
+    {
+        double size = 2.0
+        rel material:binding = </World/Materials/ArenaWall>
+        rel material:binding:physics = </World/Materials/ArenaWall>
+        bool physics:collisionEnabled = true
+        double3 xformOp:translate = (-6.1, 0.4, 0.0)
+        quatf xformOp:orient = (1.0, 0.0, 0.0, 0.0)
+        float3 xformOp:scale = (0.1, 0.4, 6.0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Cube "SteelRamp" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsCollisionAPI"]
+    )
+    {
+        double size = 2.0
+        rel material:binding = </World/Materials/SteelRamp>
+        rel material:binding:physics = </World/Materials/SteelRamp>
+        bool physics:collisionEnabled = true
+        double3 xformOp:translate = (-1.6, 0.14, -1.2)
+        quatf xformOp:orient = (0.991445, 0.0, 0.0, -0.130526)
+        float3 xformOp:scale = (1.2, 0.06, 0.9)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Cylinder "GoalPad" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double radius = 0.65
+        double height = 0.04
+        token axis = "Y"
+        rel material:binding = </World/Materials/GoalPad>
+        double3 xformOp:translate = (2.1, 0.02, -0.4)
+        quatf xformOp:orient = (1.0, 0.0, 0.0, 0.0)
+        float3 xformOp:scale = (1.0, 1.0, 1.0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Cube "Rover" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI", "PhysicsCollisionAPI"]
+    )
+    {
+        double size = 2.0
+        rel material:binding = </World/Materials/RoverBody>
+        rel material:binding:physics = </World/Materials/RoverBody>
+        bool physics:rigidBodyEnabled = true
+        bool physics:collisionEnabled = true
+        float physics:mass = 4.2
+        double3 xformOp:translate = (-1.2, 0.22, 0.5)
+        quatf xformOp:orient = (0.984808, 0.0, 0.173648, 0.0)
+        float3 xformOp:scale = (0.48, 0.18, 0.32)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+
+    def Cube "TargetBlock" (
+        prepend apiSchemas = ["MaterialBindingAPI", "PhysicsRigidBodyAPI", "PhysicsMassAPI", "PhysicsCollisionAPI"]
+    )
+    {
+        double size = 2.0
+        rel material:binding = </World/Materials/TargetBlock>
+        rel material:binding:physics = </World/Materials/TargetBlock>
+        bool physics:rigidBodyEnabled = true
+        bool physics:collisionEnabled = true
+        float physics:mass = 2.0
+        double3 xformOp:translate = (0.35, 0.30, 0.15)
+        quatf xformOp:orient = (1.0, 0.0, 0.0, 0.0)
+        float3 xformOp:scale = (0.30, 0.30, 0.30)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+    }
+}

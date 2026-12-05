@@ -24,6 +24,8 @@ param(
         "studio-replay",
         "studio-cornell",
         "studio-showcase",
+        "studio-stage",
+        "demo-bridge",
         "render-showcase",
         "train-worldmodel",
         "train-cartpole",
@@ -91,6 +93,12 @@ if ($Command -eq "build-windows") {
         New-Item -ItemType Directory -Force -Path $WinIconsDir | Out-Null
         Copy-Item (Join-Path $UiIconsDir "*.png") $WinIconsDir -Force
         Copy-Item (Join-Path $UiIconsDir "*.ico") $WinIconsDir -Force
+    }
+    $UiStagesDir = Join-Path $RepoWin "cpp\rt_renderer\assets\stages"
+    if (Test-Path $UiStagesDir) {
+        $WinStagesDir = Join-Path $WinBinDir "stages"
+        New-Item -ItemType Directory -Force -Path $WinStagesDir | Out-Null
+        Copy-Item (Join-Path $UiStagesDir "*.usda") $WinStagesDir -Force
     }
 
     Write-Host "[Windows MSVC] Native binaries copied to: $WinBinDir" -ForegroundColor Green

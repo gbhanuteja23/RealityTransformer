@@ -5,6 +5,8 @@
 #include "editor/ControlsPanel.h"
 #include "editor/ImGuiLayer.h"
 #include "editor/MaterialEditorPanel.h"
+#include "editor/StageFileDialog.h"
+#include "editor/StagePanel.h"
 #include "editor/TelemetryPanel.h"
 #include "editor/ViewportPanel.h"
 #include "editor/WorldModelPanel.h"
@@ -19,12 +21,14 @@
 #include "rhi/VertexArray.h"
 #include "scene/BuiltinScenes.h"
 #include "scene/Scene.h"
+#include "stage/StageManager.h"
 #include "worldmodel/WorldModelBridge.h"
 
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
 #include <glm/vec3.hpp>
 #include <glm/vec4.hpp>
+#include <imgui.h>
 
 #include <algorithm>
 #include <array>
@@ -61,6 +65,9 @@ struct CLIOptions {
     std::string replayArg;
     std::string regimeArg = "hifi";
     std::string layoutIniArg;
+    std::string stageArg;
+    std::string bridgeHostArg = "127.0.0.1";
+    uint16_t bridgePort = rt::usd::kDefaultBridgePort;
     bool parseError = false;
     std::string errorMsg;
 };
@@ -101,10 +108,13 @@ void PrintUsage() {
         << "  --height <H>           Viewport height (default: 720)\n"
         << "  --samples <S>          Path-tracer samples per frame (default: 2)\n"
         << "  --scene <name>         cornell | pbr_showcase | worldmodel_live | worldmodel_replay\n"
+        << "  --stage <path.usda>    Load an OpenUSD (.usda) stage directly into Viewport\n"
         << "  --mode <mode>          pathtraced | raster | albedo | normal | heatmap\n"
         << "  --onnx <path>          ONNX World Model path (for worldmodel_live)\n"
         << "  --replay <path>        Ghost trajectory JSON path (for worldmodel_replay)\n"
         << "  --regime <r>           nominal | hifi (for worldmodel_live, default: hifi)\n"
+        << "  --bridge-host <ip>     Python State Bridge UDP bind host (default: 127.0.0.1; use 0.0.0.0 for WSL2<->Windows)\n"
+        << "  --bridge-port <port>   Python State Bridge UDP port (default: 5555)\n"
         << "  --layout-ini <path>    ImGui layout persistence file (default: <exe_dir>/studio_layout.ini)\n"
         << "  --reset-layout         Reset interactive Studio panel layout to defaults\n"
         << "  --screenshot <path>    Export final rendered viewport to PPM\n";
@@ -135,7 +145,7 @@ CLIOptions ParseCLI(int argc, char** argv) {
                 opts.errorMsg = "Invalid non-negative integer for --frames";
                 return opts;
             }
-        } else if (arg == "--width" || arg == "--height" || arg == "--samples") {
+        } else if (arg == "--width" || arg == "--height" || arg == "--samples" || arg == "--bridge-port") {
             if (i + 1 >= argc) {
                 opts.parseError = true;
                 opts.errorMsg = std::string(arg) + " requires a positive integer argument";
@@ -153,12 +163,19 @@ CLIOptions ParseCLI(int argc, char** argv) {
             } else if (arg == "--height") {
                 opts.height = static_cast<uint32_t>(v);
                 opts.heightExplicit = true;
+            } else if (arg == "--bridge-port") {
+                if (v > 65535u) {
+                    opts.parseError = true;
+                    opts.errorMsg = "--bridge-port must be in range 1..65535";
+                    return opts;
+                }
+                opts.bridgePort = static_cast<uint16_t>(v);
             } else {
                 opts.samplesPerFrame = static_cast<uint32_t>(v);
             }
         } else if (arg == "--scene" || arg == "--mode" || arg == "--screenshot" ||
                    arg == "--onnx" || arg == "--replay" || arg == "--regime" ||
-                   arg == "--layout-ini") {
+                   arg == "--layout-ini" || arg == "--stage" || arg == "--bridge-host") {
             if (i + 1 >= argc) {
                 opts.parseError = true;
                 opts.errorMsg = std::string(arg) + " requires an argument";
@@ -172,6 +189,8 @@ CLIOptions ParseCLI(int argc, char** argv) {
             else if (arg == "--replay") opts.replayArg = val;
             else if (arg == "--regime") opts.regimeArg = val;
             else if (arg == "--layout-ini") opts.layoutIniArg = val;
+            else if (arg == "--stage") opts.stageArg = val;
+            else if (arg == "--bridge-host") opts.bridgeHostArg = val;
         } else {
             opts.parseError = true;
             opts.errorMsg = std::string("Unknown argument: ") + std::string(arg);
@@ -390,22 +409,34 @@ protected:
         });
 
         bool loaded = false;
-        if (sceneLower == "pbr_showcase" || sceneLower == "showcase") {
+        std::string stageLabel = "ViewportStage";
+        if (!m_CLI.stageArg.empty()) {
+            loaded = m_StageManager.LoadStageFromUsda(m_Scene, m_CLI.stageArg);
+            m_PlayingWM = false;
+        } else if (sceneLower == "pbr_showcase" || sceneLower == "showcase") {
             loaded = BuiltinScenes::LoadPBRShowcase(m_Scene, BuiltinScenes::ResolveDefaultAssetsRoot());
+            stageLabel = "PBRShowcase";
         } else if (sceneLower == "worldmodel_live") {
             const bool hiFi = (m_CLI.regimeArg != "nominal");
             loaded = m_WorldModel.InitLive(m_Scene, m_CLI.onnxArg, hiFi, 2026ULL);
             m_PlayingWM = true;
+            stageLabel = "RoverPusher3D (Live)";
         } else if (sceneLower == "worldmodel_replay") {
             loaded = m_WorldModel.InitReplay(m_Scene, m_CLI.replayArg);
             m_PlayingWM = false; // Accumulate clean high-SPP path-traced samples on target frame
+            stageLabel = "RoverPusher3D (Replay)";
         } else {
             loaded = BuiltinScenes::LoadCornellBox(m_Scene);
+            stageLabel = "CornellBox";
         }
 
         if (!loaded) {
-            Logger::Error("Studio", "Failed to load requested scene: " + m_CLI.sceneArg);
+            Logger::Error("Studio", "Failed to load requested scene/stage");
             return false;
+        }
+
+        if (m_CLI.stageArg.empty()) {
+            m_StageManager.CaptureStageFromScene(m_Scene, stageLabel);
         }
 
         const uint32_t initW = (GetWindow().GetWidth() > 0u) ? GetWindow().GetWidth() : m_CLI.width;
@@ -418,11 +449,84 @@ protected:
         }
 
         if (!m_CLI.headless) {
+            // Resolve default stages & examples bookmark directories
+            std::error_code ec;
+            const std::filesystem::path exeDir = std::filesystem::path(m_CLI.layoutIniArg).parent_path();
+            m_StagesDir = (std::filesystem::is_directory(exeDir / "stages", ec))
+                ? (exeDir / "stages")
+                : (BuiltinScenes::ResolveDefaultAssetsRoot() / "stages");
+            const std::filesystem::path examplesDir = std::filesystem::is_directory(exeDir / "examples", ec)
+                ? (exeDir / "examples")
+                : std::filesystem::current_path(ec);
+            m_StageFileDialog.SetBookmarks(m_StagesDir, examplesDir, std::filesystem::current_path(ec));
+
+            // Auto-start Python State Bridge listener on configured host:port
+            m_StageManager.StartStateBridge(m_CLI.bridgeHostArg, m_CLI.bridgePort);
+
+            StageMenuCallbacks stageCb;
+            stageCb.onOpenUsda = [this]() {
+                m_StageFileDialog.OpenForLoad(m_StagesDir);
+            };
+            stageCb.onSaveUsda = [this]() {
+                std::string defName = m_StageManager.GetStageLabel();
+                if (defName.size() < 5 || defName.substr(defName.size() - 5) != ".usda") {
+                    defName = "viewport_stage.usda";
+                }
+                m_StageFileDialog.OpenForSave(m_StagesDir, defName);
+            };
+            stageCb.onCaptureFromViewport = [this]() {
+                m_StageManager.CaptureStageFromScene(m_Scene, "ViewportStage");
+                m_StagePanel.ClearSelection();
+            };
+            stageCb.onNewEmptyStage = [this]() {
+                m_PlayingWM = false;
+                m_StageManager.NewEmptyStage(m_Scene);
+                m_StagePanel.ClearSelection();
+            };
+            stageCb.onLoadSampleRoverArena = [this]() {
+                LoadUsdaIntoViewport(m_StagesDir / "rover_arena.usda");
+            };
+            stageCb.onLoadSampleZUpRobotics = [this]() {
+                LoadUsdaIntoViewport(m_StagesDir / "zup_robotics_test.usda");
+            };
+            stageCb.onLoadBuiltinLiveWM = [this]() {
+                const bool hiFi = (m_CLI.regimeArg != "nominal");
+                if (m_WorldModel.InitLive(m_Scene, m_CLI.onnxArg, hiFi, 2026ULL)) {
+                    m_PlayingWM = true;
+                    m_StageManager.CaptureStageFromScene(m_Scene, "RoverPusher3D (Live)");
+                    m_StagePanel.ClearSelection();
+                    m_Scene.camera.SetViewportSize(m_ViewportRenderer->GetWidth(), m_ViewportRenderer->GetHeight());
+                }
+            };
+            stageCb.onLoadBuiltinCornell = [this]() {
+                m_PlayingWM = false;
+                if (BuiltinScenes::LoadCornellBox(m_Scene)) {
+                    m_StageManager.CaptureStageFromScene(m_Scene, "CornellBox");
+                    m_StagePanel.ClearSelection();
+                    m_Scene.camera.SetViewportSize(m_ViewportRenderer->GetWidth(), m_ViewportRenderer->GetHeight());
+                }
+            };
+            stageCb.isStateBridgeRunning = [this]() {
+                return m_StageManager.GetBridgeStatus().running;
+            };
+            stageCb.getStateBridgeEndpoint = [this]() {
+                const auto& st = m_StageManager.GetBridgeStatus();
+                return st.bindHost + ":" + std::to_string(st.port);
+            };
+            stageCb.onToggleStateBridge = [this](bool enable) {
+                if (enable) {
+                    m_StageManager.StartStateBridge(m_CLI.bridgeHostArg, m_CLI.bridgePort);
+                } else {
+                    m_StageManager.StopStateBridge();
+                }
+            };
+
             if (!m_CLI.layoutIniArg.empty()) {
                 m_ImGui.SetIniFilePath(m_CLI.layoutIniArg);
             }
             m_ImGui.EnableDefaultStudioLayout(true);
             m_ImGui.SetExitCallback([this]() { RequestExit(); });
+            m_ImGui.SetStageMenuCallbacks(std::move(stageCb));
             if (m_CLI.resetLayout) {
                 m_ImGui.RequestResetLayout();
             }
@@ -438,15 +542,16 @@ protected:
     void OnUpdate(float deltaTime) override {
         using namespace RealityTransformer;
 
+        m_ElapsedWallSec += static_cast<double>(deltaTime);
         m_LastFrameMs = deltaTime * 1000.0f;
         m_LastFPS = (deltaTime > 1e-6f) ? (1.0f / deltaTime) : 0.0f;
 
-        if (Input::IsKeyDown(GLFW_KEY_ESCAPE)) {
+        if (Input::IsKeyDown(GLFW_KEY_ESCAPE) && !m_StageFileDialog.IsOpen()) {
             RequestExit();
             return;
         }
 
-        if (!m_CLI.headless) {
+        if (!m_CLI.headless && !m_StageFileDialog.IsOpen()) {
             Input::SetViewportHovered(m_ViewportPanel.IsHovered());
             Input::SetViewportFocused(m_ViewportPanel.IsFocused());
             if (m_ViewportPanel.IsHovered() || m_ViewportPanel.IsFocused() || Input::IsCursorCaptured()) {
@@ -454,8 +559,14 @@ protected:
             }
         }
 
-        if (m_PlayingWM && m_WorldModel.GetMode() == WorldModelMode::LiveSimulation) {
+        if (m_PlayingWM && !m_StageManager.IsExternalUsdaActive() &&
+            m_WorldModel.GetMode() == WorldModelMode::LiveSimulation) {
             m_WorldModel.StepLive(m_Scene);
+            m_StageManager.SyncLiveTransformsFromScene(m_Scene);
+        }
+
+        if (!m_CLI.headless) {
+            m_StageManager.PollStateBridge(m_Scene, m_ElapsedWallSec);
         }
     }
 
@@ -483,6 +594,28 @@ protected:
         m_TelemetryPanel.OnImGuiRender(m_ViewportRenderer->GetPathTracerStats(), m_LastFrameMs, m_LastFPS);
         m_WorldModelPanel.OnImGuiRender(m_WorldModel, m_Scene, m_PlayingWM);
 
+        PoseDriveOwner driveOwner = PoseDriveOwner::User;
+        if (m_StageManager.GetBridgeStatus().activeStream) {
+            driveOwner = PoseDriveOwner::PythonStateBridge;
+        } else if (m_PlayingWM && !m_StageManager.IsExternalUsdaActive() &&
+                   m_WorldModel.GetMode() == WorldModelMode::LiveSimulation) {
+            driveOwner = PoseDriveOwner::JoltSimulation;
+        }
+        m_StagePanel.OnImGuiRender(m_StageManager, m_Scene, driveOwner, [this](int32_t matIdx) {
+            m_MaterialPanel.SetSelectedMaterialIndex(matIdx);
+            ImGui::SetWindowFocus("Material Editor");
+        });
+
+        std::filesystem::path chosenPath;
+        StageDialogMode completedMode = StageDialogMode::None;
+        if (m_StageFileDialog.OnImGuiRender(chosenPath, completedMode)) {
+            if (completedMode == StageDialogMode::OpenUsda) {
+                LoadUsdaIntoViewport(chosenPath);
+            } else if (completedMode == StageDialogMode::SaveUsda) {
+                m_StageManager.SaveStageToUsda(m_Scene, chosenPath);
+            }
+        }
+
         m_ViewportPanel.OnImGuiRender(m_ViewportRenderer->GetDisplayTextureID());
         const uint32_t vpW = m_ViewportPanel.GetWidth();
         const uint32_t vpH = m_ViewportPanel.GetHeight();
@@ -499,6 +632,8 @@ protected:
 
     void OnShutdown() override {
         using namespace RealityTransformer;
+
+        m_StageManager.StopStateBridge();
 
         if (!m_CLI.screenshotArg.empty() && m_ViewportRenderer && m_ViewportRenderer->IsValid()) {
             const uint32_t texId = m_ViewportRenderer->GetDisplayTextureID();
@@ -518,9 +653,20 @@ protected:
     }
 
 private:
+    void LoadUsdaIntoViewport(const std::filesystem::path& path) {
+        m_PlayingWM = false;
+        if (m_StageManager.LoadStageFromUsda(m_Scene, path)) {
+            m_StagePanel.ClearSelection();
+            if (m_ViewportRenderer) {
+                m_Scene.camera.SetViewportSize(m_ViewportRenderer->GetWidth(), m_ViewportRenderer->GetHeight());
+            }
+        }
+    }
+
     CLIOptions m_CLI;
     RealityTransformer::Scene m_Scene;
     RealityTransformer::WorldModelBridge m_WorldModel;
+    RealityTransformer::StageManager m_StageManager;
     std::optional<RealityTransformer::ViewportRenderer> m_ViewportRenderer;
 
     RealityTransformer::ImGuiLayer m_ImGui;
@@ -529,10 +675,14 @@ private:
     RealityTransformer::MaterialEditorPanel m_MaterialPanel;
     RealityTransformer::TelemetryPanel m_TelemetryPanel;
     RealityTransformer::WorldModelPanel m_WorldModelPanel;
+    RealityTransformer::StagePanel m_StagePanel;
+    RealityTransformer::StageFileDialog m_StageFileDialog;
+    std::filesystem::path m_StagesDir;
 
     RealityTransformer::RenderMode m_RenderMode = RealityTransformer::RenderMode::PathTraced;
     RealityTransformer::PathTracerSettings m_PTSettings{};
     bool m_PlayingWM = false;
+    double m_ElapsedWallSec = 0.0;
     float m_LastFrameMs = 16.67f;
     float m_LastFPS = 60.0f;
 };

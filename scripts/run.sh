@@ -34,6 +34,10 @@ ensure_binaries() {
             mkdir -p "${BIN_DIR}/icons"
             cp "${REPO_ROOT}/cpp/rt_renderer/assets/icons/"*.png "${REPO_ROOT}/cpp/rt_renderer/assets/icons/"*.ico "${BIN_DIR}/icons/" 2>/dev/null || true
         fi
+        if [[ -d "${REPO_ROOT}/cpp/rt_renderer/assets/stages" ]]; then
+            mkdir -p "${BIN_DIR}/stages"
+            cp "${REPO_ROOT}/cpp/rt_renderer/assets/stages/"*.usda "${BIN_DIR}/stages/" 2>/dev/null || true
+        fi
     fi
 }
 
@@ -99,6 +103,21 @@ case "${CMD}" in
             --mode pathtraced \
             --samples 2 \
             "$@"
+        ;;
+
+    studio-stage)
+        ensure_binaries
+        STAGE_FILE="${BIN_DIR}/stages/zup_robotics_test.usda"
+        echo "[Studio] Launching OpenUSD Stage (${STAGE_FILE}) + Python State Bridge (UDP :5555)..."
+        run_interactive_gl "${BIN_DIR}/RealityTransformer" \
+            --stage "${STAGE_FILE}" \
+            --mode raster \
+            "$@"
+        ;;
+
+    demo-bridge)
+        echo "[Bridge] Streaming live Z-up Python poses -> RealityTransformer Studio..."
+        "${VENV_PY}" "${REPO_ROOT}/scripts/demo_python_state_bridge.py" "$@"
         ;;
 
     render-showcase)

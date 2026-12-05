@@ -10,6 +10,20 @@ struct GLFWwindow;
 
 namespace RealityTransformer {
 
+struct StageMenuCallbacks {
+    std::function<void()> onOpenUsda;
+    std::function<void()> onSaveUsda;
+    std::function<void()> onCaptureFromViewport;
+    std::function<void()> onNewEmptyStage;
+    std::function<void()> onLoadSampleRoverArena;
+    std::function<void()> onLoadSampleZUpRobotics;
+    std::function<void()> onLoadBuiltinLiveWM;
+    std::function<void()> onLoadBuiltinCornell;
+    std::function<bool()> isStateBridgeRunning;
+    std::function<std::string()> getStateBridgeEndpoint;
+    std::function<void(bool)> onToggleStateBridge;
+};
+
 class ImGuiLayer {
 public:
     ImGuiLayer() = default;
@@ -22,6 +36,7 @@ public:
     void EnableDefaultStudioLayout(bool enable = true);
     void RequestResetLayout();
     void SetExitCallback(std::function<void()> callback);
+    void SetStageMenuCallbacks(StageMenuCallbacks callbacks);
     void SetFontSize(float sizePx);
     float GetFontSize() const noexcept { return m_FontSize; }
 
@@ -53,6 +68,7 @@ private:
     float m_AppliedFontSize = 0.0f;
     std::string m_IniFilePath;
     std::function<void()> m_ExitCallback;
+    StageMenuCallbacks m_StageMenu;
     std::optional<Texture2D> m_BrandLogo;
 };
 

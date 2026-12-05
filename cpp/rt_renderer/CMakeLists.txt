@@ -199,12 +199,15 @@ add_library(RealityTransformerEditor STATIC
     src/editor/ControlsPanel.cpp
     src/editor/MaterialEditorPanel.cpp
     src/editor/TelemetryPanel.cpp
+    src/editor/StagePanel.cpp
+    src/editor/StageFileDialog.cpp
+    src/stage/StageManager.cpp
 )
 target_include_directories(RealityTransformerEditor PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
 target_link_libraries(RealityTransformerEditor
-    PUBLIC RealityTransformerRenderer imgui
+    PUBLIC RealityTransformerRenderer imgui rt::usd
     PRIVATE RealityCompilerOptions
 )
 
@@ -247,6 +250,7 @@ target_link_libraries(RealityTransformer PRIVATE
 set(RT_DEFAULT_LAYOUT_INI "${CMAKE_CURRENT_SOURCE_DIR}/src/editor/studio_layout.ini")
 set(RT_UI_FONT_FILE "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/Roboto-Medium.ttf")
 set(RT_UI_ICONS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons")
+set(RT_UI_STAGES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets/stages")
 if(NOT CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     if(WIN32)
         set(RT_STAGE_BIN_DIR "${CMAKE_SOURCE_DIR}/build/bin/win64")
@@ -264,9 +268,10 @@ add_custom_command(TARGET RealityTransformer POST_BUILD
         "-DDEFAULT_INI=${RT_DEFAULT_LAYOUT_INI}"
         "-DUI_FONT=${RT_UI_FONT_FILE}"
         "-DUI_ICONS_DIR=${RT_UI_ICONS_DIR}"
+        "-DUI_STAGES_DIR=${RT_UI_STAGES_DIR}"
         "-DSTAGE_DIR=${RT_STAGE_BIN_DIR}"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/StageStudioOutput.cmake"
-    COMMENT "Staging RealityTransformer binary, UI font, brand icons, and default studio_layout.ini"
+    COMMENT "Staging RealityTransformer binary, UI font, brand icons, sample .usda stages, and studio_layout.ini"
 )
 
 # ------------------------------------------------------------------------------

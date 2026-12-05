@@ -95,6 +95,10 @@ void ImGuiLayer::SetExitCallback(std::function<void()> callback) {
     m_ExitCallback = std::move(callback);
 }
 
+void ImGuiLayer::SetStageMenuCallbacks(StageMenuCallbacks callbacks) {
+    m_StageMenu = std::move(callbacks);
+}
+
 void ImGuiLayer::SetFontSize(float sizePx) {
     m_FontSize = std::clamp(sizePx, kMinStudioFontSize, kMaxStudioFontSize);
     if (m_Initialized && !m_IniFilePath.empty()) {
@@ -374,6 +378,7 @@ void ImGuiLayer::BuildDefaultStudioLayout(unsigned int dockspaceID, float width,
     ImGui::DockBuilderDockWindow("World Model Studio", dockLeft);
     ImGui::DockBuilderDockWindow("Viewport", dockMain);
     ImGui::DockBuilderDockWindow("Render Controls", dockBottom);
+    ImGui::DockBuilderDockWindow("Stage", dockRight);
     ImGui::DockBuilderDockWindow("Material Editor", dockRight);
     ImGui::DockBuilderDockWindow("Telemetry", dockRightBottom);
 
@@ -442,11 +447,62 @@ void ImGuiLayer::BeginDockSpace() {
             : static_cast<ImTextureID>(0);
 
         if (ImGui::BeginMenu("File")) {
+            if (m_StageMenu.onOpenUsda && ImGui::MenuItem("Open Stage (.usda)...")) {
+                m_StageMenu.onOpenUsda();
+            }
+            if (m_StageMenu.onSaveUsda && ImGui::MenuItem("Save / Export Stage (.usda)...")) {
+                m_StageMenu.onSaveUsda();
+            }
+            if (m_StageMenu.onOpenUsda || m_StageMenu.onSaveUsda) {
+                ImGui::Separator();
+            }
             if (ImGui::MenuItem("Exit", "Esc")) {
                 if (m_ExitCallback) {
                     m_ExitCallback();
                 } else if (m_Window != nullptr) {
                     glfwSetWindowShouldClose(m_Window, GLFW_TRUE);
+                }
+            }
+            ImGui::EndMenu();
+        }
+        if (m_StageMenu.onOpenUsda && ImGui::BeginMenu("Stage")) {
+            if (ImGui::MenuItem("Open Stage (.usda)...")) {
+                m_StageMenu.onOpenUsda();
+            }
+            if (m_StageMenu.onSaveUsda && ImGui::MenuItem("Save / Export Viewport as .usda...")) {
+                m_StageMenu.onSaveUsda();
+            }
+            ImGui::Separator();
+            if (m_StageMenu.onCaptureFromViewport && ImGui::MenuItem("Create Stage from Viewport")) {
+                m_StageMenu.onCaptureFromViewport();
+            }
+            if (m_StageMenu.onNewEmptyStage && ImGui::MenuItem("New Empty Stage")) {
+                m_StageMenu.onNewEmptyStage();
+            }
+            ImGui::Separator();
+            if (ImGui::BeginMenu("Built-in Sample Stages")) {
+                if (m_StageMenu.onLoadSampleRoverArena && ImGui::MenuItem("Rover Arena (Y-up .usda)")) {
+                    m_StageMenu.onLoadSampleRoverArena();
+                }
+                if (m_StageMenu.onLoadSampleZUpRobotics && ImGui::MenuItem("Z-Up Robotics Test (Z-up .usda)")) {
+                    m_StageMenu.onLoadSampleZUpRobotics();
+                }
+                ImGui::Separator();
+                if (m_StageMenu.onLoadBuiltinLiveWM && ImGui::MenuItem("Live Jolt + ONNX World Model")) {
+                    m_StageMenu.onLoadBuiltinLiveWM();
+                }
+                if (m_StageMenu.onLoadBuiltinCornell && ImGui::MenuItem("Cornell Box (Path Traced)")) {
+                    m_StageMenu.onLoadBuiltinCornell();
+                }
+                ImGui::EndMenu();
+            }
+            if (m_StageMenu.isStateBridgeRunning && m_StageMenu.onToggleStateBridge) {
+                ImGui::Separator();
+                bool bridgeOn = m_StageMenu.isStateBridgeRunning();
+                const std::string ep = m_StageMenu.getStateBridgeEndpoint ? m_StageMenu.getStateBridgeEndpoint() : "127.0.0.1:5555";
+                const std::string label = "Python State Bridge (UDP " + ep + ")";
+                if (ImGui::MenuItem(label.c_str(), nullptr, &bridgeOn)) {
+                    m_StageMenu.onToggleStateBridge(bridgeOn);
                 }
             }
             ImGui::EndMenu();
@@ -528,7 +584,7 @@ void ImGuiLayer::BeginDockSpace() {
         ImGui::PopFont();
 
         // Subtle right-aligned engine stack tag when space permits
-        const char* kStackTag = "v1.0  |  OpenGL 4.6  |  Jolt + ONNX";
+        const char* kStackTag = "v1.0.1  |  OpenUSD  |  OpenGL 4.6  |  Jolt + ONNX";
         const float tagFontSize = std::clamp(m_FontSize * 0.82f, 12.0f, 48.0f);
         ImGui::PushFont(nullptr, tagFontSize);
         const ImVec2 tagSize = ImGui::CalcTextSize(kStackTag);
