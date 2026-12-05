@@ -85,6 +85,13 @@ if ($Command -eq "build-windows") {
         New-Item -ItemType Directory -Force -Path $WinFontDir | Out-Null
         Copy-Item $UiFont $WinFontDir -Force
     }
+    $UiIconsDir = Join-Path $RepoWin "cpp\rt_renderer\assets\icons"
+    if (Test-Path $UiIconsDir) {
+        $WinIconsDir = Join-Path $WinBinDir "icons"
+        New-Item -ItemType Directory -Force -Path $WinIconsDir | Out-Null
+        Copy-Item (Join-Path $UiIconsDir "*.png") $WinIconsDir -Force
+        Copy-Item (Join-Path $UiIconsDir "*.ico") $WinIconsDir -Force
+    }
 
     Write-Host "[Windows MSVC] Native binaries copied to: $WinBinDir" -ForegroundColor Green
     Write-Host "Example launch:" -ForegroundColor Yellow

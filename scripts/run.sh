@@ -30,6 +30,10 @@ ensure_binaries() {
             mkdir -p "${BIN_DIR}/fonts"
             cp "${REPO_ROOT}/cpp/rt_renderer/assets/fonts/Roboto-Medium.ttf" "${BIN_DIR}/fonts/"
         fi
+        if [[ -d "${REPO_ROOT}/cpp/rt_renderer/assets/icons" ]]; then
+            mkdir -p "${BIN_DIR}/icons"
+            cp "${REPO_ROOT}/cpp/rt_renderer/assets/icons/"*.png "${REPO_ROOT}/cpp/rt_renderer/assets/icons/"*.ico "${BIN_DIR}/icons/" 2>/dev/null || true
+        fi
     fi
 }
 

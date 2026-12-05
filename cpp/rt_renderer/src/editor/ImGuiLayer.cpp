@@ -9,14 +9,17 @@
 #include <imgui_internal.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
+#include <stb/stb_image.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <utility>
+#include <vector>
 
 namespace RealityTransformer {
 
@@ -26,12 +29,12 @@ constexpr float kDefaultStudioFontSize = 22.0f;
 constexpr float kMinStudioFontSize = 13.0f;
 constexpr float kMaxStudioFontSize = 64.0f;
 
-std::string ResolveStudioFontPath(const std::string& iniFilePath) {
+std::string ResolveStudioAssetPath(const std::string& iniFilePath, const std::string& relativeSubpath) {
     namespace fs = std::filesystem;
     std::error_code ec;
 
     if (!iniFilePath.empty()) {
-        const fs::path candidate = fs::path(iniFilePath).parent_path() / "fonts" / "Roboto-Medium.ttf";
+        const fs::path candidate = fs::path(iniFilePath).parent_path() / relativeSubpath;
         if (fs::exists(candidate, ec) && fs::is_regular_file(candidate, ec)) {
             return candidate.string();
         }
@@ -39,7 +42,7 @@ std::string ResolveStudioFontPath(const std::string& iniFilePath) {
 
 #ifdef REALITY_ASSETS_DIR
     {
-        const fs::path candidate = fs::path(REALITY_ASSETS_DIR) / "fonts" / "Roboto-Medium.ttf";
+        const fs::path candidate = fs::path(REALITY_ASSETS_DIR) / relativeSubpath;
         if (fs::exists(candidate, ec) && fs::is_regular_file(candidate, ec)) {
             return candidate.string();
         }
@@ -47,13 +50,17 @@ std::string ResolveStudioFontPath(const std::string& iniFilePath) {
 #endif
 
     {
-        const fs::path candidate = fs::path("assets") / "fonts" / "Roboto-Medium.ttf";
+        const fs::path candidate = fs::path("assets") / relativeSubpath;
         if (fs::exists(candidate, ec) && fs::is_regular_file(candidate, ec)) {
             return candidate.string();
         }
     }
 
     return {};
+}
+
+std::string ResolveStudioFontPath(const std::string& iniFilePath) {
+    return ResolveStudioAssetPath(iniFilePath, "fonts/Roboto-Medium.ttf");
 }
 
 } // namespace
@@ -161,6 +168,61 @@ void ImGuiLayer::ApplyStyleForFontSize() {
     m_AppliedFontSize = clamped;
 }
 
+void ImGuiLayer::LoadBrandAssets(GLFWwindow* window) {
+    // 1. Set OS window & taskbar App Icon (multi-resolution RGBA via GLFW)
+    if (window != nullptr) {
+        static constexpr std::array<const char*, 3> kIconCandidates = {
+            "icons/realitytransformer_logo.png",
+            "icons/realitytransformer_logo_64.png",
+            "icons/realitytransformer_logo_32.png"
+        };
+
+        std::vector<GLFWimage> glfwImages;
+        std::vector<unsigned char*> ownedPixels;
+        stbi_set_flip_vertically_on_load(0);
+
+        for (const char* rel : kIconCandidates) {
+            const std::string path = ResolveStudioAssetPath(m_IniFilePath, rel);
+            if (path.empty()) {
+                continue;
+            }
+            int w = 0;
+            int h = 0;
+            int ch = 0;
+            unsigned char* pixels = stbi_load(path.c_str(), &w, &h, &ch, 4);
+            if (pixels != nullptr && w > 0 && h > 0) {
+                GLFWimage img{};
+                img.width = w;
+                img.height = h;
+                img.pixels = pixels;
+                glfwImages.push_back(img);
+                ownedPixels.push_back(pixels);
+            } else if (pixels != nullptr) {
+                stbi_image_free(pixels);
+            }
+        }
+
+        if (!glfwImages.empty()) {
+            glfwSetWindowIcon(window, static_cast<int>(glfwImages.size()), glfwImages.data());
+            Logger::Info("ImGuiLayer", "Applied RealityTransformer application icon (" +
+                std::to_string(glfwImages.size()) + " mip sizes)");
+        }
+        for (unsigned char* p : ownedPixels) {
+            stbi_image_free(p);
+        }
+    }
+
+    // 2. Load mipmapped OpenGL texture for the Studio brand header bar
+    const std::string logoPath = ResolveStudioAssetPath(m_IniFilePath, "icons/realitytransformer_logo.png");
+    if (!logoPath.empty()) {
+        auto tex = Texture2D::LoadFromFile(logoPath, false, false, TextureFilter::LinearMipmapLinear);
+        if (tex.has_value() && tex->IsValid()) {
+            m_BrandLogo = std::move(*tex);
+            Logger::Info("ImGuiLayer", "Loaded Studio brand logo texture: " + logoPath);
+        }
+    }
+}
+
 bool ImGuiLayer::Init(GLFWwindow* window) {
     if (m_Initialized) {
         return true;
@@ -235,6 +297,7 @@ bool ImGuiLayer::Init(GLFWwindow* window) {
     m_AppliedFontSize = 0.0f;
     if (m_DefaultStudioLayout) {
         ApplyStyleForFontSize();
+        LoadBrandAssets(window);
     }
     return true;
 }
@@ -243,6 +306,7 @@ void ImGuiLayer::Shutdown() {
     if (!m_Initialized) {
         return;
     }
+    m_BrandLogo.reset();
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();
@@ -344,10 +408,39 @@ void ImGuiLayer::BeginDockSpace() {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    const ImVec2 baseFramePad = ImGui::GetStyle().FramePadding;
+    if (m_DefaultStudioLayout) {
+        ImGui::PushStyleColor(ImGuiCol_MenuBarBg, ImVec4(0.055f, 0.078f, 0.130f, 1.0f));
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(baseFramePad.x, baseFramePad.y + 5.0f));
+    }
     ImGui::Begin("RealityTransformerDockSpace", nullptr, hostFlags);
     ImGui::PopStyleVar(3);
 
     if (m_DefaultStudioLayout && ImGui::BeginMenuBar()) {
+        const ImRect menuRect = ImGui::GetCurrentWindow()->MenuBarRect();
+        const ImVec2 barMin = menuRect.Min;
+        const float barWidth = menuRect.GetWidth();
+        const float barHeight = menuRect.GetHeight();
+        ImDrawList* drawList = ImGui::GetWindowDrawList();
+
+        // Subtle cyan -> indigo -> magenta bottom accent line cleanly along the bottom edge
+        const float accentY = menuRect.Max.y - 2.0f;
+        const float midX = barMin.x + barWidth * 0.5f;
+        const ImU32 colCyan = IM_COL32(56, 189, 248, 220);
+        const ImU32 colIndigo = IM_COL32(99, 102, 241, 220);
+        const ImU32 colMagenta = IM_COL32(244, 114, 182, 210);
+        drawList->AddRectFilledMultiColor(
+            ImVec2(barMin.x, accentY), ImVec2(midX, menuRect.Max.y),
+            colCyan, colIndigo, colIndigo, colCyan);
+        drawList->AddRectFilledMultiColor(
+            ImVec2(midX, accentY), ImVec2(menuRect.Max.x, menuRect.Max.y),
+            colIndigo, colMagenta, colMagenta, colIndigo);
+
+        const bool hasLogo = m_BrandLogo.has_value() && m_BrandLogo->IsValid();
+        const ImTextureID logoTex = hasLogo
+            ? static_cast<ImTextureID>(static_cast<uintptr_t>(m_BrandLogo->GetID()))
+            : static_cast<ImTextureID>(0);
+
         if (ImGui::BeginMenu("File")) {
             if (ImGui::MenuItem("Exit", "Esc")) {
                 if (m_ExitCallback) {
@@ -393,7 +486,65 @@ void ImGuiLayer::BeginDockSpace() {
             }
             ImGui::EndMenu();
         }
+
+        // Centered highlighted "RealityTransformer STUDIO" brand heading
+        const float menuEndX = ImGui::GetCursorPosX();
+        const float titleFontSize = std::clamp(m_FontSize * 1.10f, 15.0f, 64.0f);
+        ImGui::PushFont(nullptr, titleFontSize);
+        const char* kBrandMain = "RealityTransformer";
+        const char* kBrandSub = "STUDIO";
+        const ImVec2 mainSize = ImGui::CalcTextSize(kBrandMain);
+        const ImVec2 subSize = ImGui::CalcTextSize(kBrandSub);
+        const float gap = 8.0f;
+        const float pillPadX = 14.0f;
+        const float usableH = std::max(16.0f, barHeight - 2.0f);
+        const float emblemSize = std::max(14.0f, usableH - 10.0f);
+        const float emblemW = hasLogo ? (emblemSize + 8.0f) : 0.0f;
+        const float contentW = emblemW + mainSize.x + gap + subSize.x;
+        const float pillW = contentW + pillPadX * 2.0f;
+        const float pillX = (barWidth - pillW) * 0.5f;
+
+        if (pillX > menuEndX + 16.0f) {
+            const ImVec2 pillMin(barMin.x + pillX, barMin.y + 3.0f);
+            const ImVec2 pillMax(barMin.x + pillX + pillW, menuRect.Max.y - 5.0f);
+            drawList->AddRectFilled(pillMin, pillMax, IM_COL32(17, 29, 54, 235), 7.0f);
+            drawList->AddRect(pillMin, pillMax, IM_COL32(56, 189, 248, 175), 7.0f, 0, 1.5f);
+
+            const float pillCenterY = (pillMin.y + pillMax.y) * 0.5f;
+            float drawX = pillMin.x + pillPadX;
+            if (hasLogo) {
+                const ImVec2 imgMin(drawX, pillCenterY - emblemSize * 0.5f);
+                const ImVec2 imgMax(drawX + emblemSize, pillCenterY + emblemSize * 0.5f);
+                drawList->AddImage(logoTex, imgMin, imgMax);
+                drawX += emblemSize + 8.0f;
+            }
+
+            const float textScreenY = pillCenterY - mainSize.y * 0.5f;
+            drawList->AddText(ImGui::GetFont(), titleFontSize, ImVec2(drawX, textScreenY),
+                IM_COL32(248, 250, 252, 255), kBrandMain);
+            drawList->AddText(ImGui::GetFont(), titleFontSize, ImVec2(drawX + mainSize.x + gap, textScreenY),
+                IM_COL32(56, 189, 248, 255), kBrandSub);
+        }
+        ImGui::PopFont();
+
+        // Subtle right-aligned engine stack tag when space permits
+        const char* kStackTag = "v1.0  |  OpenGL 4.6  |  Jolt + ONNX";
+        const float tagFontSize = std::clamp(m_FontSize * 0.82f, 12.0f, 48.0f);
+        ImGui::PushFont(nullptr, tagFontSize);
+        const ImVec2 tagSize = ImGui::CalcTextSize(kStackTag);
+        const float tagX = barWidth - tagSize.x - 14.0f;
+        if (tagX > pillX + pillW + 24.0f) {
+            const float tagScreenY = barMin.y + (usableH - tagSize.y) * 0.5f;
+            drawList->AddText(ImGui::GetFont(), tagFontSize, ImVec2(barMin.x + tagX, tagScreenY),
+                IM_COL32(148, 171, 204, 235), kStackTag);
+        }
+        ImGui::PopFont();
+
         ImGui::EndMenuBar();
+    }
+    if (m_DefaultStudioLayout) {
+        ImGui::PopStyleVar(1);
+        ImGui::PopStyleColor(1);
     }
 
     const ImGuiID dockspaceID = ImGui::GetID("MainDockSpace");

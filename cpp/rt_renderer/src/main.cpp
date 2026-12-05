@@ -567,7 +567,7 @@ int main(int argc, char** argv) {
     }
 
     RealityTransformer::ApplicationConfig config;
-    config.window.title = "RealityTransformer Studio";
+    config.window.title = "";
     const bool interactiveDefaultSize = !opts.headless && !opts.widthExplicit && !opts.heightExplicit;
     config.window.width = interactiveDefaultSize ? 1600u : opts.width;
     config.window.height = interactiveDefaultSize ? 900u : opts.height;

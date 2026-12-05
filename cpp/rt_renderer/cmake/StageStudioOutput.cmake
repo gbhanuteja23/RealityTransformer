@@ -1,5 +1,16 @@
-# Stages RealityTransformer executable, bundled UI font, and default studio_layout.ini after build.
+# Stages RealityTransformer executable, bundled UI font, brand icons, and default studio_layout.ini.
 # Cross-platform CMake script (works identically on Linux/WSL2 and Windows MSVC).
+
+function(rt_stage_icons dest_dir)
+    if(DEFINED UI_ICONS_DIR AND EXISTS "${UI_ICONS_DIR}")
+        file(MAKE_DIRECTORY "${dest_dir}/icons")
+        file(GLOB ICON_FILES "${UI_ICONS_DIR}/*.png" "${UI_ICONS_DIR}/*.ico")
+        foreach(icon_file IN LISTS ICON_FILES)
+            get_filename_component(icon_name "${icon_file}" NAME)
+            file(COPY_FILE "${icon_file}" "${dest_dir}/icons/${icon_name}" ONLY_IF_DIFFERENT)
+        endforeach()
+    endif()
+endfunction()
 
 if(DEFINED TARGET_DIR)
     if(DEFINED DEFAULT_INI AND EXISTS "${DEFAULT_INI}")
@@ -12,6 +23,7 @@ if(DEFINED TARGET_DIR)
         get_filename_component(FONT_NAME "${UI_FONT}" NAME)
         file(COPY_FILE "${UI_FONT}" "${TARGET_DIR}/fonts/${FONT_NAME}" ONLY_IF_DIFFERENT)
     endif()
+    rt_stage_icons("${TARGET_DIR}")
 endif()
 
 if(DEFINED STAGE_DIR AND NOT "${STAGE_DIR}" STREQUAL "")
@@ -25,6 +37,7 @@ if(DEFINED STAGE_DIR AND NOT "${STAGE_DIR}" STREQUAL "")
         get_filename_component(FONT_NAME "${UI_FONT}" NAME)
         file(COPY_FILE "${UI_FONT}" "${STAGE_DIR}/fonts/${FONT_NAME}" ONLY_IF_DIFFERENT)
     endif()
+    rt_stage_icons("${STAGE_DIR}")
     if(DEFINED DEFAULT_INI AND EXISTS "${DEFAULT_INI}")
         if(NOT EXISTS "${STAGE_DIR}/studio_layout.ini")
             file(COPY_FILE "${DEFAULT_INI}" "${STAGE_DIR}/studio_layout.ini")

@@ -1,6 +1,9 @@
 #pragma once
 
+#include "rhi/Texture2D.h"
+
 #include <functional>
+#include <optional>
 #include <string>
 
 struct GLFWwindow;
@@ -37,6 +40,7 @@ private:
     void BuildDefaultStudioLayout(unsigned int dockspaceID, float width, float height);
     void ApplyStyleForFontSize();
     void RegisterSettingsHandler();
+    void LoadBrandAssets(GLFWwindow* window);
 
     GLFWwindow* m_Window = nullptr;
     bool m_Initialized = false;
@@ -49,6 +53,7 @@ private:
     float m_AppliedFontSize = 0.0f;
     std::string m_IniFilePath;
     std::function<void()> m_ExitCallback;
+    std::optional<Texture2D> m_BrandLogo;
 };
 
 } // namespace RealityTransformer
