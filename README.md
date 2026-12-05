@@ -1,18 +1,51 @@
-# RealityTransformer
+<p align="center">
+  <img src="docs/images/realitytransformer_logo.png" alt="RealityTransformer Logo" width="110" />
+</p>
 
-Decoupled Hybrid **C++20 / Python World Model, Reinforcement Learning & OpenGL 4.6 Compute Path-Traced Engine** designed for high-throughput headless multi-environment physics simulation, probabilistic dynamics World Models, GPU-batched MPPI planning, Stage 2 high-fidelity residual physics adaptation, and real-time / path-traced C++ ONNX Runtime visualization.
+<h1 align="center">RealityTransformer</h1>
+
+<p align="center">
+  <strong>v1.0.1</strong> — Decoupled Hybrid <strong>C++20 / Python World Model, Reinforcement Learning, OpenUSD (<code>.usda</code>) Scene Schema &amp; OpenGL 4.6 Compute Path-Traced Studio</strong>
+</p>
+
+<p align="center">
+  <a href="docs/OPENUSD_STAGE_AND_BRIDGE.md">OpenUSD Stage &amp; State Bridge</a> &middot;
+  <a href="docs/STUDIO_UI_GUIDE.md">Studio UI &amp; Docking Guide</a> &middot;
+  <a href="Change.md">Changelog (Change.md)</a> &middot;
+  <a href="Future_Roadmap.md">Future Roadmap</a> &middot;
+  <a href="docs/schema/state_action_v1.json">State/Action Schema</a>
+</p>
+
+Built for high-throughput headless multi-environment physics simulation (Jolt v5.2.0), probabilistic dynamics World Models, GPU-batched MPPI planning, Stage 2 high-fidelity residual physics adaptation, **OpenUSD (`.usda`) shared scene authoring & live Python/MuJoCo/Isaac UDP state streaming**, and real-time / compute path-traced C++ ONNX Runtime visualization.
+
+---
+
+## Documentation & Release Notes
+
+| Document | What It Covers |
+|---|---|
+| **[OpenUSD (`.usda`) Stage & State Bridge](docs/OPENUSD_STAGE_AND_BRIDGE.md)** | Zero-dependency `cpp/rt_usd` parser/writer, Pixar/Isaac Sim `UsdGeom` / `UsdShade` / `UsdPhysics` schema compliance, exact Z-up ↔ Y-up `FrameTransform`, built-in sample stages, `flatten_usd_stage.py`, and the live C++/Python UDP `StateBridge` (`python/rt_wm/usd`). |
+| **[RealityTransformer Studio UI Guide](docs/STUDIO_UI_GUIDE.md)** | Branded Studio header bar, `Stage` toolbar menu, docked `Stage` prim hierarchy & inspector, built-in `StageFileDialog` modal, HiDPI `22 px` Roboto font persistence, viewport camera controls, and WSLg XWayland guidance. |
+| **[Changelog (`Change.md`)](Change.md)** | Complete version-by-version history across `v1.0.1` and `v1.0.0`, including architecture additions, UI refinements, bug fixes, and verification summaries. |
+| **[Future Roadmap (`Future_Roadmap.md`)](Future_Roadmap.md)** | Planned milestones from `v1.1` through `v3.0` (multi-physics backends, expanded OpenUSD composition, foundation World Models, and cloud-scale training). |
 
 ---
 
 ## Viewport & Path Tracer Showcase
 
-### RealityTransformer Studio — Live Jolt High-Fidelity + C++ ONNX Ghost World Model
+### Studio `v1.0.1` — `Stage` Toolbar Menu, Live USD Hierarchy & Jolt + ONNX Ghost World Model
 
-![RealityTransformer Studio — Live Jolt High-Fidelity + C++ ONNX Ghost World Model](docs/images/realitytransformer_studio_live.jpg)
+![RealityTransformer Studio v1.0.1 — Stage Toolbar Menu & Live USD Prim Tree](docs/images/studio_v101_stage_menu.jpg)
 
-*Interactive Dear ImGui Docking Studio running **Live Jolt High-Fidelity (`Stage 2`) physics** alongside the **C++20 ONNX Runtime World Model (`0.79 ms` CPU, `58.5 FPS` real-time)**. During the rover–block collision near the steel ramp (`Step 119`, `t = 1.98 s`), the World Model's epistemic ensemble disagreement rises (`Epistemic Std = 0.38`), automatically tinting the holographic Ghost World-Model overlay **magenta** while surfacing live position drift (`Rover Drift`, `Block Drift`), regime/re-anchor controls (`World Model Studio`), real-time PBR material sliders (`Material Editor`), path-tracer & A-Trous denoiser settings (`Render Controls`), and frame telemetry (`Telemetry`).*
+*`v1.0.1` Dear ImGui Docking Studio running **Live Jolt High-Fidelity (`Stage 2`) physics** alongside the **C++20 ONNX Runtime World Model (`1.25 ms` CPU, `84.3 FPS` real-time)**. The new **`Stage` toolbar menu** opens, exports, or switches between `.usda` files and built-in sample stages while the docked **`Stage` panel** displays the live `RoverPusher3D` USD prim tree (`13 prims`), visibility toggles, `UsdPhysics` badges, and active UDP State Bridge status (`127.0.0.1:5555`).*
 
-### Offline Compute Path-Traced & Live Viewport Renders
+### Studio `v1.0.1` — Live Compute Path-Traced Cornell Box & Z-Up OpenUSD Robotics Stage
+
+| Live Compute Path-Traced Cornell Box (`1160` SPP) + Docked `Stage` Panel | Z-Up OpenUSD Robotics Stage (`zup_robotics_test.usda`, Auto Z-Up → Y-Up) |
+| :---: | :---: |
+| ![Studio v1.0.1 Compute Path-Traced Cornell Box with Stage Hierarchy](docs/images/studio_v101_cornell_stage.jpg) | ![Compute Path-Traced Z-Up OpenUSD Robotics Stage](docs/images/v101_zup_pathtraced.png) |
+
+### Offline Compute Path-Traced & Live World-Model Ghost Renders (`v1.0.0`)
 
 | Compute Path-Traced + A-Trous Denoised Ghost World Model (`worldmodel_replay`) | Live Jolt Hi-Fi + C++ ONNX Ghost Overlay (`worldmodel_live`, `0.19 ms` CPU) |
 | :---: | :---: |
@@ -31,8 +64,15 @@ Prebuilt WSL2 binaries, ONNX Runtime shared libraries, and trained example World
 ### 1. Launch the Engine Studio (Interactive OpenGL 4.6 + Dear ImGui Docking)
 
 ```powershell
-# Live Jolt High-Fidelity physics + live C++ ONNX World-Model ghost overlay (0.19 ms/step CPU):
+# Live Jolt High-Fidelity physics + live C++ ONNX World-Model ghost overlay + Stage panel:
 .\run.ps1 studio
+
+# Launch directly into an OpenUSD (.usda) stage (defaults to rover_arena.usda; pass any .usda path):
+.\run.ps1 studio-stage
+.\run.ps1 studio-stage build/bin/stages/zup_robotics_test.usda
+
+# Stream live Python rigid-body poses into a running Studio instance over UDP (port 5555):
+.\run.ps1 demo-bridge
 
 # Offline Compute Path-Traced replay scrubbing ghost_trajectory_hifi.json:
 .\run.ps1 studio-replay
@@ -45,7 +85,7 @@ Prebuilt WSL2 binaries, ONNX Runtime shared libraries, and trained example World
 .\run.ps1 render-showcase
 ```
 
-*(In WSL2 bash, replace `.\run.ps1` with `bash scripts/run.sh` — e.g., `bash scripts/run.sh studio`.)*
+*(In WSL2 bash, replace `.\run.ps1` with `bash scripts/run.sh` — e.g., `bash scripts/run.sh studio-stage`. Useful Studio CLI flags include `--stage <path.usda>`, `--bridge-host 0.0.0.0`, `--bridge-port 5555`, and `--reset-layout`. See [docs/OPENUSD_STAGE_AND_BRIDGE.md](docs/OPENUSD_STAGE_AND_BRIDGE.md) and [docs/STUDIO_UI_GUIDE.md](docs/STUDIO_UI_GUIDE.md).)*
 
 ### 2. Verify Prebuilt Binaries in `build/bin/`
 
@@ -84,26 +124,30 @@ Prebuilt WSL2 binaries, ONNX Runtime shared libraries, and trained example World
 ## Architecture
 
 ```text
-1. Headless C++20 Simulation Core (Zero OpenGL / GLFW / ImGui)
+1. Headless C++20 Simulation Core & OpenUSD Schema (Zero OpenGL / GLFW / ImGui)
    cpp/rt_sim_core: IPhysicsBackend (Jolt v5.2.0), CartPole3D & RoverPusher3D,
                     Nominal + High-Fidelity Regimes, VecEnvRunner (50k+ steps/sec),
                     SceneSnapshot POD contract
+   cpp/rt_usd:      Zero-dependency #usda 1.0 parser/writer (UsdGeom, UsdShade, UsdPhysics),
+                    Exact Z-up <-> Y-up FrameTransform, UDP StateBridgeServer / Client
          │
-         ├──▶ nanobind Zero-Copy Bridge (cpp/rt_py -> _rt_core)
+         ├──▶ nanobind Zero-Copy Bridge (cpp/rt_py -> _rt_core, linked with rt::usd)
          │         │
          │         ▼
-         │    2. Python RL & World Model Training (python/rt_wm, PyTorch CUDA)
+         │    2. Python RL, World Model Training & External Sim Bridge (python/rt_wm)
          │       - Soft Actor-Critic (SAC) baseline + diverse trajectory collector
          │       - K=5 Vectorized Probabilistic Dynamics Ensemble (6D rotations, NLL + rollout loss)
          │       - GPU-batched MPPI / MPC planner over imagined rollouts
          │       - Stage 2 Residual Physics Adapter (f_hi_fi = f_base_frozen + f_res)
          │       - Opset-17 deterministic ONNX export + parity fixtures
+         │       - python/rt_wm/usd/state_bridge.py (live UDP pose streaming from MuJoCo / Isaac / Python)
          │         │
-         │         ▼ Frozen .onnx weights
+         │         ▼ Frozen .onnx weights & live UDP / .usda stages
          └──▶ 3. C++20 ONNX Runtime & OpenGL 4.6 Studio (cpp/rt_inference + cpp/rt_renderer)
                  - OnnxWorldModelRunner (CPU EP, ~0.19 ms/step, 0 MiB VRAM overhead)
                  - OpenGL 4.6 DSA RHI + SAH BVH Compute Path Tracer + A-Trous Denoiser
-                 - Raster PBR Preview, ACES/sRGB DisplayPass, Dear ImGui Docking Studio
+                 - Raster PBR Preview, ACES/sRGB DisplayPass, Branded Dear ImGui Docking Studio
+                 - StageManager, Stage Toolbar Menu, StagePanel Prim Tree & Built-in StageFileDialog
                  - Live Ground-Truth vs. Uncertainty-Tinted Ghost World Model & Path-Traced Replay
 ```
 
@@ -132,11 +176,16 @@ Prebuilt WSL2 binaries, ONNX Runtime shared libraries, and trained example World
 ### 4. Standalone C++20 ONNX Runtime (`cpp/rt_inference`)
 - `OnnxWorldModelRunner` runs on Microsoft ONNX Runtime C++ SDK (`CPUExecutionProvider` — `0.194 ms`/step, `0 MiB` GPU VRAM contention with OpenGL 4.6) and decodes 34-D 6D-rotation predictions directly into canonical `GhostBodyPose` structs.
 
-### 5. OpenGL 4.6 PBR / Compute Path Tracer & ImGui Studio (`cpp/rt_renderer`)
+### 5. OpenGL 4.6 PBR / Compute Path Tracer & Branded ImGui Studio (`cpp/rt_renderer`)
 - **M1–M3 (`core`, `rhi`, `scene`, `pathtracer`):** OpenGL 4.6 DSA RHI, OBJ/glTF scene graph, SAH BVH builder, GLSL 4.60 Compute Path Tracer with **GGX VNDF + Fresnel-albedo lobe importance sampling** (dielectric white-furnace energy conserving), NEE + MIS, and edge-stopping **A-Trous Denoiser**.
 - **M4 (`RealityTransformerRenderer`):** `RasterPreviewPass` (Cook-Torrance PBR + wireframe + procedural sky), `DisplayPass` (ACES Filmic + sRGB + NaN/Inf sanitization + deferred previous-FBO retirement for safe ImGui resizes), and 5-mode `ViewportRenderer` (`PathTraced`, `RasterPBR`, `AlbedoBuffer`, `NormalBuffer`, `BVHHeatmap`).
-- **M5 (`RealityTransformerEditor` + CLI):** Dear ImGui Docking studio (`ViewportPanel`, `ControlsPanel`, `MaterialEditorPanel`, `TelemetryPanel`) and full headless/interactive CLI with strict `--frames` validation and PPM screenshot export.
+- **M5 + `v1.0.1` Studio (`RealityTransformerEditor` + CLI):** Branded Dear ImGui Docking studio with highlighted `RealityTransformer STUDIO` header bar, custom app icon, persistent HiDPI `22 px` Roboto font (`studio_layout.ini`), `Stage` toolbar menu, docked `StagePanel` prim hierarchy & inspector, built-in `StageFileDialog` `.usda` file browser, and WSLg XWayland-safe viewport camera controls. → **[Studio UI & Docking Guide](docs/STUDIO_UI_GUIDE.md)**
 - **Phase 4 (`RealityTransformerWorldModel`):** `WorldModelBridge` + `WorldModelPanel` rendering Ground-Truth Jolt rigid bodies alongside translucent holographic **Ghost World Model** overlays whose tint shifts smoothly cyan → amber → magenta with `epistemic_std`.
+
+### 6. OpenUSD (`.usda`) Shared Scene Schema & C++/Python State Bridge (`cpp/rt_usd`, `python/rt_wm/usd`) — *New in `v1.0.1`*
+- **Zero-Dependency `#usda 1.0` Core (`cpp/rt_usd` — Zero Graphics Dependencies):** Parses and exports Pixar / Isaac Sim compliant flattened `.usda` stages (`UsdGeom` `Xform`/`Cube`/`Sphere`/`Cylinder`/`Mesh` with `faceVarying` & `vertex` normals, `UsdShade` `UsdPreviewSurface` + `MaterialBindingAPI`, `UsdPhysics` `RigidBodyAPI`/`CollisionAPI`/`MassAPI` + `PhysicsMaterialAPI` bound via `rel material:binding:physics`, and dynamic `xformOpOrder` including `matrix4d` TRS decomposition).
+- **Exact Z-Up ↔ Y-Up Frame Transform:** Strictly permutes positive extents `(sx, sy, sz) → (sx, sz, sy)` and applies exact quaternion conjugation ($q_Y = q_{Z\to Y}\, q_Z\, \overline{q_{Z\to Y}}$) so MuJoCo/Isaac Sim Z-up stages and live UDP pose streams render upright in Studio's Y-up OpenGL viewport.
+- **Live C++/Python UDP State Bridge (`python/rt_wm/usd`):** Streams rigid-body prim poses from Python, MuJoCo, or Isaac Sim over UDP (`--bridge-host`, `--bridge-port 5555`, 65 KB datagram safety guard) straight into Studio's active `Stage` while gating manual transform sliders with a live ownership banner. Includes optional `scripts/flatten_usd_stage.py` for composed USD assets. → **[OpenUSD Stage & State Bridge Guide](docs/OPENUSD_STAGE_AND_BRIDGE.md)**
 
 ---
 
@@ -199,8 +248,10 @@ cmake --build --preset linux-wsl-renderer
   --fixture runs/v1_report/parity_fixture.bin \
   --iters 1000
 
-# Run renderer unit, GL runtime, and M4/M5 E2E contract tests
+# Run renderer & OpenUSD unit, GL runtime, and M4/M5 E2E contract tests
 ctest --test-dir build/linux-wsl-renderer -L "unit" --output-on-failure
+nm build/linux-wsl-renderer/cpp/rt_usd/librt_usd.a | grep -iE 'glfw|imgui|glDraw|glGen' || echo "ZERO_GRAPHICS_SYMBOLS_VERIFIED"
+.venv/bin/pytest python/tests/test_usd_stage_bridge.py -v
 env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 LIBGL_ALWAYS_SOFTWARE=1 \
   MESA_GL_VERSION_OVERRIDE=4.6 MESA_GLSL_VERSION_OVERRIDE=460 \
   xvfb-run -a -s "-screen 0 1280x720x24" \
@@ -216,14 +267,16 @@ env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 LIBGL_ALWAYS_SOFTWARE=1 \
 | Suite | Result |
 |---|---|
 | `rt_sim_core` CTest (`rt_sim_determinism`, `rt_sim_regimes`) | **2/2 PASSED** |
-| Zero OpenGL/GLFW/ImGui symbols in `librt_sim_core.a` | **PASSED** (`0` graphics symbols) |
+| Zero OpenGL/GLFW/ImGui symbols in `librt_sim_core.a` & `librt_usd.a` | **PASSED** (`0` graphics symbols) |
+| `rt_usd` OpenUSD & UDP Bridge CTest (`RT_UsdCoreTests` — 7 tests) | **7/7 PASSED** |
 | Python `pytest` (`test_rotation6d`, `test_gym_bridge`, `test_world_model`, `test_onnx_parity`) | **7/7 PASSED** |
+| Python `pytest` OpenUSD & State Bridge (`test_usd_stage_bridge.py`) | **4/4 PASSED** (`+1` optional `pxr` compliance check) |
 | C++ ONNX Runtime `rt_infer_verify` (`rover_hifi_wm.onnx` & `cartpole3d_nominal_wm.onnx`) | **PASSED** (`6.68e-06` max diff, `0.194 ms` CPU) |
 | Renderer M1–M3 Unit Tests (`M1_UnitTests`, `M2_SceneTests`, `M3_PathTracerTests`) | **3/3 PASSED** |
 | Renderer M1–M3 GL Runtime (`M1_RHIRuntimeTests`, `M2_SceneGLTests`, `M3_PathTracerGLTests`) | **3/3 PASSED** (`8/8` path-tracer GL tests) |
 | Milestone 4 E2E Contract Suite (`F16`–`F18`, `P19`–`P23`) | **34/34 PASSED** |
 | Milestone 5 ImGui Editor E2E Suite (`F19`, `P24`, `P25`) + CLI `--frames -5` guard | **11/11 PASSED** |
-| Phase 4 Live (`worldmodel_live`) + Replay (`worldmodel_replay`) + Cornell Headless Renders | **3/3 PASSED** (exit code 0, zero GL errors) |
+| Phase 4 Live (`worldmodel_live`), Replay, Cornell & `.usda` Stage Headless Renders | **5/5 PASSED** (exit code 0, zero GL errors) |
 
 ### World Model & Engine Performance Metrics
 
