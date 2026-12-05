@@ -65,7 +65,7 @@ private:
 
     float m_MoveSpeed = 3.5f;
     float m_BoostMultiplier = 3.0f;
-    float m_MouseSensitivity = 0.12f;
+    float m_MouseSensitivity = 0.06f;
 
     uint32_t m_ViewportWidth = 1280;
     uint32_t m_ViewportHeight = 720;

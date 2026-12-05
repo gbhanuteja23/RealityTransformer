@@ -49,7 +49,11 @@ bool Camera::UpdateFromInput(float deltaTime, bool captureMouseLook) {
         }
 
         if (!justCaptured) {
-            const glm::vec2 delta = Input::GetMouseDelta();
+            const glm::vec2 rawDelta = Input::GetMouseDelta();
+            const glm::vec2 delta{
+                std::clamp(rawDelta.x, -120.0f, 120.0f),
+                std::clamp(rawDelta.y, -120.0f, 120.0f)
+            };
             if (delta.x != 0.0f || delta.y != 0.0f) {
                 const float newYaw = m_YawDegrees + delta.x * m_MouseSensitivity;
                 const float newPitch = std::clamp(m_PitchDegrees - delta.y * m_MouseSensitivity, kMinPitch, kMaxPitch);

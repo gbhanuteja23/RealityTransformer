@@ -262,8 +262,9 @@ void ImGuiLayer::BeginFrame() {
     ImGuiIO& io = ImGui::GetIO();
     if (m_DefaultStudioLayout) {
         ApplyStyleForFontSize();
-        const bool drawSwCursor = m_UseSoftwareCursor && !Input::IsCursorCaptured();
-        io.MouseDrawCursor = drawSwCursor;
+        const bool osCursorDisabled = (m_Window != nullptr) &&
+            (glfwGetInputMode(m_Window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED);
+        io.MouseDrawCursor = m_UseSoftwareCursor && !osCursorDisabled;
         if (m_RunningInWSL) {
             if (m_UseSoftwareCursor) {
                 io.ConfigFlags &= ~ImGuiConfigFlags_NoMouseCursorChange;

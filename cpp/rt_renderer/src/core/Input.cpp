@@ -4,10 +4,15 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdlib>
 
 namespace RealityTransformer {
 
 namespace {
+
+bool IsRunningInWSL() {
+    return (std::getenv("WSL_DISTRO_NAME") != nullptr) || (std::getenv("WSL_INTEROP") != nullptr);
+}
 
 constexpr size_t kMaxKeys = 512;
 constexpr size_t kMaxMouseButtons = 16;
@@ -121,7 +126,20 @@ void Input::SetCursorCaptured(bool captured) {
     }
     state.cursorCaptured = captured;
     state.firstMouse = true;
+    state.mouseDelta = { 0.0f, 0.0f };
     if (state.window != nullptr) {
+        // WSLg XWayland/RDP does not properly warp the Windows host pointer on
+        // GLFW_CURSOR_DISABLED and reports unscaled virtual coordinates on XI_RawMotion,
+        // causing violent camera spins. Keep normal cursor mode in WSLg and compute
+        // smooth 1:1 relative deltas directly in OnCursorPosEvent.
+        if (IsRunningInWSL()) {
+            double mx = 0.0;
+            double my = 0.0;
+            glfwGetCursorPos(state.window, &mx, &my);
+            state.lastMousePos = { static_cast<float>(mx), static_cast<float>(my) };
+            return;
+        }
+
         if (captured) {
             glfwSetInputMode(state.window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
             if (glfwRawMouseMotionSupported()) {
