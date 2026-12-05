@@ -27,7 +27,7 @@ nanobind_add_module(_rt_core
     bindings.cpp
 )
 
-target_link_libraries(_rt_core PRIVATE rt_sim_core)
+target_link_libraries(_rt_core PRIVATE rt_sim_core rt::usd)
 
 # Place built extension directly inside python/rt_wm/ for immediate editable import
 set_target_properties(_rt_core PROPERTIES
