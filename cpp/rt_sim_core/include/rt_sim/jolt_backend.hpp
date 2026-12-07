@@ -18,6 +18,7 @@ public:
     JoltPhysicsBackend& operator=(const JoltPhysicsBackend&) = delete;
 
     void reset_world(const PhysicsRegimeConfig& config) override;
+    void set_gravity(float gravity_y) override;
     BodyHandle create_body(const BodyDesc& desc) override;
     void add_hinge_joint(const HingeJointDesc& desc) override;
     void add_slider_joint(const SliderJointDesc& desc) override;

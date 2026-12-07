@@ -23,10 +23,18 @@ struct PhysicsRegimeConfig {
     float base_restitution = 0.05f;
     float linear_damping = 0.02f;
     float angular_damping = 0.05f;
-    float aero_drag_coeff = 0.0f;           // Quadratic air drag F = -c * |v| * v
+    float aero_drag_coeff = 0.0f;           // Quadratic air drag F = -c * |v| * v (Rover)
     float lateral_grip_coeff = 8.0f;        // Rover tire lateral grip damping
     float velocity_friction_slope = 0.0f;   // Stage 2 velocity-dependent friction dropoff
     float terrain_tilt_rad = 0.0f;          // Subtle Stage 2 floor slope perturbation
+
+    // Atmospheric & 6-DOF aerodynamic parameters (used by HalTejasFlight3D)
+    float air_density = 1.225f;             // ISA sea-level air density (kg/m^3)
+    float aero_drag_scale = 1.0f;           // Multiplier on parasitic + induced aerodynamic drag
+    float wind_x = 0.0f;                    // Steady crosswind (+X, m/s)
+    float wind_y = 0.0f;                    // Steady vertical wind (+Y, m/s)
+    float wind_z = 0.0f;                    // Steady tailwind (+Z) / headwind (-Z) (m/s)
+    float wind_gust_std = 0.0f;             // Stage 2 turbulence gust amplitude (m/s)
 
     // Seeded per-episode domain randomization (active when enable_domain_randomization == true)
     bool enable_domain_randomization = false;
@@ -49,6 +57,12 @@ struct PhysicsRegimeConfig {
         cfg.lateral_grip_coeff = 10.0f;
         cfg.velocity_friction_slope = 0.0f;
         cfg.terrain_tilt_rad = 0.0f;
+        cfg.air_density = 1.225f;
+        cfg.aero_drag_scale = 1.0f;
+        cfg.wind_x = 0.0f;
+        cfg.wind_y = 0.0f;
+        cfg.wind_z = 0.0f;
+        cfg.wind_gust_std = 0.0f;
         cfg.enable_domain_randomization = false;
         return cfg;
     }
@@ -66,6 +80,12 @@ struct PhysicsRegimeConfig {
         cfg.lateral_grip_coeff = 5.5f;
         cfg.velocity_friction_slope = 0.15f;
         cfg.terrain_tilt_rad = 0.035f; // ~2 degrees gentle slope
+        cfg.air_density = 1.225f;
+        cfg.aero_drag_scale = 1.15f;
+        cfg.wind_x = 3.0f;
+        cfg.wind_y = 0.0f;
+        cfg.wind_z = -4.0f;
+        cfg.wind_gust_std = 3.5f;
         cfg.enable_domain_randomization = randomize;
         cfg.mass_scale_min = 0.85f;
         cfg.mass_scale_max = 1.20f;
@@ -117,6 +137,7 @@ public:
     virtual ~IPhysicsBackend() = default;
 
     virtual void reset_world(const PhysicsRegimeConfig& config) = 0;
+    virtual void set_gravity(float gravity_y) = 0;
     virtual BodyHandle create_body(const BodyDesc& desc) = 0;
     virtual void add_hinge_joint(const HingeJointDesc& desc) = 0;
     virtual void add_slider_joint(const SliderJointDesc& desc) = 0;

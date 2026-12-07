@@ -60,6 +60,37 @@
         { "index": 0, "name": "throttle_norm", "range": [-1.0, 1.0], "scale_newtons": 45.0 },
         { "index": 1, "name": "steering_torque_norm", "range": [-1.0, 1.0], "scale_newton_meters": 18.0 }
       ]
+    },
+    "hal_tejas3d": {
+      "dt_sec": 0.016666666666666666,
+      "max_steps": 1800,
+      "obs_dim": 26,
+      "obs_dim_6d_rot": 28,
+      "act_dim": 4,
+      "obs_layout": [
+        { "indices": [0, 1, 2], "name": "jet_pos_x_alt_zkm", "unit": "m, m_agl, km" },
+        { "indices": [3, 4, 5, 6], "name": "jet_quat_xyzw", "unit": "unit_quat" },
+        { "indices": [7, 8, 9], "name": "jet_lin_vel", "unit": "m/s" },
+        { "indices": [10, 11, 12], "name": "jet_ang_vel", "unit": "rad/s" },
+        { "indices": [13, 14, 15], "name": "wind_vec_world", "unit": "m/s" },
+        { "index": 16, "name": "airspeed", "unit": "m/s" },
+        { "index": 17, "name": "angle_of_attack", "unit": "rad" },
+        { "index": 18, "name": "sideslip", "unit": "rad" },
+        { "index": 19, "name": "vertical_speed", "unit": "m/s" },
+        { "index": 20, "name": "on_ground_flag", "unit": "0_or_1" },
+        { "index": 21, "name": "landing_cmd_flag", "unit": "0_or_1" },
+        { "index": 22, "name": "target_alt_agl", "unit": "m" },
+        { "index": 23, "name": "target_airspeed", "unit": "m/s" },
+        { "index": 24, "name": "runway_centerline_err", "unit": "m" },
+        { "index": 25, "name": "flight_phase_norm", "unit": "0_to_1" }
+      ],
+      "rotation_quaternion_slices": [[3, 7]],
+      "act_layout": [
+        { "index": 0, "name": "throttle_and_brake", "range": [-1.0, 1.0], "scale_newtons": 84000.0 },
+        { "index": 1, "name": "pitch_elevator", "range": [-1.0, 1.0] },
+        { "index": 2, "name": "roll_aileron", "range": [-1.0, 1.0] },
+        { "index": 3, "name": "yaw_rudder_nosewheel", "range": [-1.0, 1.0] }
+      ]
     }
   }
 }

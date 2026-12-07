@@ -34,6 +34,9 @@ public:
     void set_physics_regime(const PhysicsRegimeConfig& regime);
     [[nodiscard]] const PhysicsRegimeConfig& physics_regime() const noexcept { return regime_; }
 
+    // Set a mission/interactive command flag on a specific env (env_idx < 0 applies to all envs)
+    void set_command_flag(int env_idx, int flag_id, float value);
+
     // Resets all environments with deterministic per-env seeds (base_seed + env_idx).
     void reset(uint64_t base_seed);
 

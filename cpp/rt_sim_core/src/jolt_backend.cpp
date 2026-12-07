@@ -214,6 +214,12 @@ void JoltPhysicsBackend::reset_world(const PhysicsRegimeConfig& config) {
     impl_->physics_system->SetPhysicsSettings(settings);
 }
 
+void JoltPhysicsBackend::set_gravity(float gravity_y) {
+    if (impl_ && impl_->physics_system) {
+        impl_->physics_system->SetGravity(JPH::Vec3(0.0f, gravity_y, 0.0f));
+    }
+}
+
 BodyHandle JoltPhysicsBackend::create_body(const BodyDesc& desc) {
     if (!impl_->physics_system) {
         throw std::runtime_error("JoltPhysicsBackend::create_body called before reset_world");

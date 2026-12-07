@@ -1,5 +1,6 @@
 #include "rt_sim/vec_env_runner.hpp"
 #include "rt_sim/cartpole_env.hpp"
+#include "rt_sim/hal_tejas_env.hpp"
 #include "rt_sim/rover_pusher_env.hpp"
 
 #include <algorithm>
@@ -13,6 +14,8 @@ std::unique_ptr<IEnvironment> create_environment(EnvKind kind, const PhysicsRegi
             return std::make_unique<CartPole3DEnv>(regime);
         case EnvKind::RoverPusher3D:
             return std::make_unique<RoverPusher3DEnv>(regime);
+        case EnvKind::HalTejasFlight3D:
+            return std::make_unique<HalTejasFlight3DEnv>(regime);
         default:
             throw std::invalid_argument("Unknown EnvKind");
     }
@@ -83,6 +86,19 @@ void VecEnvRunner::set_physics_regime(const PhysicsRegimeConfig& regime) {
         env->set_physics_regime(regime_);
     }
     spec_ = envs_[0]->spec();
+}
+
+void VecEnvRunner::set_command_flag(int env_idx, int flag_id, float value) {
+    if (env_idx < 0) {
+        for (auto& env : envs_) {
+            env->set_command_flag(flag_id, value);
+        }
+        return;
+    }
+    if (env_idx >= num_envs_) {
+        throw std::out_of_range("VecEnvRunner::set_command_flag env_idx out of range");
+    }
+    envs_[static_cast<size_t>(env_idx)]->set_command_flag(flag_id, value);
 }
 
 void VecEnvRunner::reset(uint64_t base_seed) {

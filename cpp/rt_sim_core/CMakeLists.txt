@@ -27,6 +27,7 @@ add_library(rt_sim_core STATIC
     src/jolt_backend.cpp
     src/cartpole_env.cpp
     src/rover_pusher_env.cpp
+    src/hal_tejas_env.cpp
     src/vec_env_runner.cpp
 )
 
@@ -60,6 +61,10 @@ if(RT_BUILD_TESTS)
     add_executable(test_regimes tests/test_regimes.cpp)
     target_link_libraries(test_regimes PRIVATE rt_sim_core)
     add_test(NAME rt_sim_regimes COMMAND test_regimes)
+
+    add_executable(test_hal_tejas tests/test_hal_tejas.cpp)
+    target_link_libraries(test_hal_tejas PRIVATE rt_sim_core)
+    add_test(NAME rt_sim_hal_tejas COMMAND test_hal_tejas)
 
     add_executable(bench_throughput tests/bench_throughput.cpp)
     target_link_libraries(bench_throughput PRIVATE rt_sim_core)

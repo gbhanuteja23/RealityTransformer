@@ -35,12 +35,16 @@ public:
     virtual void reset(uint64_t seed, std::span<float> obs_out) = 0;
     virtual StepOutcome step(std::span<const float> action, std::span<float> obs_out) = 0;
 
+    // Optional interactive/mission command hook (e.g., landing_cmd for HalTejasFlight3D)
+    virtual void set_command_flag(int /*flag_id*/, float /*value*/) {}
+
     virtual void capture_snapshot(SceneSnapshot& out) const = 0;
 };
 
 enum class EnvKind : uint8_t {
     CartPole3D = 0,
-    RoverPusher3D = 1
+    RoverPusher3D = 1,
+    HalTejasFlight3D = 2
 };
 
 std::unique_ptr<IEnvironment> create_environment(
