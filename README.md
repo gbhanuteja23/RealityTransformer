@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="docs/DEVBLOG_HAL_TEJAS_FLIGHT_SIM_WORLD_MODEL.md">HAL Tejas 6-DOF Flight DevBlog</a> &middot;
   <a href="docs/OPENUSD_STAGE_AND_BRIDGE.md">OpenUSD Stage &amp; State Bridge</a> &middot;
   <a href="docs/STUDIO_UI_GUIDE.md">Studio UI &amp; Docking Guide</a> &middot;
   <a href="Change.md">Changelog (Change.md)</a> &middot;
@@ -24,6 +25,7 @@ Built for high-throughput headless multi-environment physics simulation (Jolt v5
 
 | Document | What It Covers |
 |---|---|
+| **[DevBlog: HAL Tejas 6-DOF Flight Sim & World Model](docs/DEVBLOG_HAL_TEJAS_FLIGHT_SIM_WORLD_MODEL.md)** | Complete architecture & subsystem walkthrough of the 6-DOF Jolt HAL Tejas takeoff/landing environment, CUDA training of `hal_tejas_pilot.onnx` & Stage 1/2 World Models (`-94.8%` Hi-Fi drift), live C++ ONNX CPU execution, CC0 PBR airbase, and mission screenshots. |
 | **[OpenUSD (`.usda`) Stage & State Bridge](docs/OPENUSD_STAGE_AND_BRIDGE.md)** | Zero-dependency `cpp/rt_usd` parser/writer, Pixar/Isaac Sim `UsdGeom` / `UsdShade` / `UsdPhysics` schema compliance, exact Z-up ↔ Y-up `FrameTransform`, built-in sample stages, `flatten_usd_stage.py`, and the live C++/Python UDP `StateBridge` (`python/rt_wm/usd`). |
 | **[RealityTransformer Studio UI Guide](docs/STUDIO_UI_GUIDE.md)** | Branded Studio header bar, `Stage` toolbar menu, docked `Stage` prim hierarchy & inspector, built-in `StageFileDialog` modal, HiDPI `22 px` Roboto font persistence, viewport camera controls, and WSLg XWayland guidance. |
 | **[Changelog (`Change.md`)](Change.md)** | Complete version-by-version history across `v1.0.1` and `v1.0.0`, including architecture additions, UI refinements, bug fixes, and verification summaries. |
@@ -32,6 +34,14 @@ Built for high-throughput headless multi-environment physics simulation (Jolt v5
 ---
 
 ## Viewport & Path Tracer Showcase
+
+### HAL Tejas 6-DOF Autonomous Takeoff, Cruise & On-Demand Landing (`studio-tejas`)
+
+| Ground Roll & Takeoff (`100%` Throttle, `71.8 FPS`) | Glideslope Approach & Delta-Wing Flare (`COMMAND LANDING`, `AoA +11.7°`) |
+| :---: | :---: |
+| ![HAL Tejas Ground Roll & Takeoff](docs/images/tejas_01_takeoff_ground_roll.jpg) | ![HAL Tejas Approach & Flare](docs/images/tejas_03_approach_flare.jpg) |
+
+*Full 6-DOF Jolt aerodynamics + trained C++ ONNX Neural Flight Pilot (`hal_tejas_pilot.onnx`, `~0.20 ms` CPU) + Stage 2 High-Fidelity Residual World Model (`hal_tejas_hifi_wm.onnx`, `0.169 ms` CPU) flying a 1:1 SI-scale HAL Tejas glTF over a CC0 PBR airbase with live Wind/Drag/Friction/Gravity sliders, dynamic PAPI lights, live windsock, and on-demand landing (`L`). Read the full engineering deep dive in **[DevBlog: HAL Tejas 6-DOF Flight Sim & World Model](docs/DEVBLOG_HAL_TEJAS_FLIGHT_SIM_WORLD_MODEL.md)**.*
 
 ### Studio `v1.0.1` — `Stage` Toolbar Menu, Live USD Hierarchy & Jolt + ONNX Ghost World Model
 
@@ -66,6 +76,12 @@ Prebuilt WSL2 binaries, ONNX Runtime shared libraries, and trained example World
 ```powershell
 # Live Jolt High-Fidelity physics + live C++ ONNX World-Model ghost overlay + Stage panel:
 .\run.ps1 studio
+
+# HAL Tejas 6-DOF Fighter Jet Takeoff/Cruise/On-Demand Landing + trained ONNX Pilot & World Model:
+.\run.ps1 studio-tejas
+
+# Train HAL Tejas Neural Flight Pilot + Stage 1/2 World Models on RTX 5060 CUDA:
+.\run.ps1 train-tejas
 
 # Launch directly into an OpenUSD (.usda) stage (defaults to rover_arena.usda; pass any .usda path):
 .\run.ps1 studio-stage

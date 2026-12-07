@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [1.0.2] — 2026-12-07
+
+### Added
+- **HAL Tejas 6-DOF Fighter Jet Takeoff & On-Demand Landing Environment (`cpp/rt_sim_core`):**
+  - Added `HalTejasFlight3DEnv` (`EnvKind::HalTejasFlight3D`, zero OpenGL/GLFW/ImGui symbols) modeling real HAL Tejas Mk1A physical constants (`8,500 kg`, `38.4 m²` delta wing, `8.2 m` span, `84 kN` thrust, tricycle landing-gear wheelbase collider) with angle-of-attack lift/stall polar, ground effect, parasitic/induced/speedbrake drag, 3-axis aerodynamic stability & control surfaces, rolling friction, lateral tire grip, hydraulic wheel brakes, gravity, and 3D wind + Stage 2 Dryden-style turbulence gusts.
+  - Added live `IPhysicsBackend::set_gravity()`, atmospheric `PhysicsRegimeConfig` fields (`air_density`, `aero_drag_scale`, `wind_x/y/z`, `wind_gust_std`), and `VecEnvRunner::set_command_flag()` supporting unified `landing_cmd` (`AutoLandingTrigger` in RL training vs. interactive `"COMMAND LANDING (L)"` in Studio).
+  - Documented 26-D raw / 28-D 6D-rotation observation & 4-D action layout in [docs/schema/state_action_v1.json](docs/schema/state_action_v1.json) and added `test_hal_tejas` CTest + `python/tests/test_hal_tejas.py`.
+- **CUDA Neural Pilot & Stage 1/2 World Model Pipeline (`python/rt_wm`, `cpp/rt_inference`):**
+  - Added `export_sac_pilot_onnx` (`python/rt_wm/models/onnx_export.py`), `OnnxPolicyRunner` + `OnnxWorldModelRunner::decode_tejas_ghost` (`cpp/rt_inference`), and `python/rt_wm/cli/train_hal_tejas.py` (with `--resume`).
+  - Trained & auto-staged `hal_tejas_pilot.onnx` (`NormalizedSquashedActor`, `8.34e-07` parity, 100% takeoff & touchdown in Nominal and Hi-Fi), `hal_tejas_nominal_wm.onnx` (`0.049 m` 25-step drift), and `hal_tejas_hifi_wm.onnx` (`-94.8%` 25-step Hi-Fi drift reduction, `0.169 ms/step` C++ CPU latency).
+- **CC0 PBR Airbase, OpenUSD Stage & Interactive Studio Flight Controls (`cpp/rt_renderer`):**
+  - Added `scripts/fetch_airbase_assets.py` (Poly Haven CC0 asphalt/concrete/grass textures + procedural ICAO runway markings & threshold piano keys + `ATTRIBUTION.md`) and `cpp/rt_renderer/assets/stages/hal_tejas_airbase.usda`, auto-staged via `StageStudioOutput.cmake`.
+  - Extended `WorldModelBridge` & `WorldModelPanel` with 1:1 HAL Tejas glTF + GPU PBR textures, exact node-hierarchy shared-mesh holographic Ghost Tejas, dynamic red/white PAPI approach lights, ATC tower with rotating radar, live wind-reactive windsock, **"COMMAND LANDING (L)"** button + Go-Around toggle, live Wind/Drag/Friction/Gravity sliders, Manual Override, `Chase / Runway Tower / Wingtip / Free Fly` cameras, `Stage → Built-in Sample Stages` entries, and `.\run.ps1 studio-tejas` / `.\run.ps1 train-tejas`.
+- **Technical DevBlog:** Added [docs/DEVBLOG_HAL_TEJAS_FLIGHT_SIM_WORLD_MODEL.md](docs/DEVBLOG_HAL_TEJAS_FLIGHT_SIM_WORLD_MODEL.md) with architecture & sequence diagrams, ONNX training/inference breakdowns, and full-mission Studio screenshots.
+
+---
+
 ## [1.0.1] — 2026-12-06
 
 ### Added
