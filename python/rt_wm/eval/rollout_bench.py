@@ -59,12 +59,17 @@ def evaluate_open_loop_drift(
             per_step_epi_std.append(float("nan"))
             continue
         per_step_rmse.append(float(np.sqrt(np.mean(sq_err[m, t]))))
-        # Position error: cart_x for CartPole3D, rover+block XYZ for RoverPusher3D
+        # Position error: rover+block XYZ (30/34-D), Tejas XYZ in meters (26/28-D), or cart_x (10-D)
         if gt_next.shape[-1] >= 30:
             r_err = np.linalg.norm(pred_np[m, t, 0:3] - gt_next[m, t, 0:3], axis=-1)
             b_idx = 15 if gt_next.shape[-1] == 34 else 13
             b_err = np.linalg.norm(pred_np[m, t, b_idx : b_idx + 3] - gt_next[m, t, b_idx : b_idx + 3], axis=-1)
             per_step_pos_err.append(float(0.5 * (r_err.mean() + b_err.mean())))
+        elif gt_next.shape[-1] in (26, 28):
+            diff_xyz = pred_np[m, t, 0:3] - gt_next[m, t, 0:3]
+            diff_xyz = diff_xyz.copy()
+            diff_xyz[:, 2] *= 1000.0  # Convert z_km back to meters for exact metric drift
+            per_step_pos_err.append(float(np.linalg.norm(diff_xyz, axis=-1).mean()))
         else:
             per_step_pos_err.append(float(np.abs(pred_np[m, t, 0] - gt_next[m, t, 0]).mean()))
         per_step_epi_std.append(float(std_np[m, t].mean()))

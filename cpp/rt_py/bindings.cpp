@@ -28,7 +28,8 @@ NB_MODULE(_rt_core, m) {
 
     nb::enum_<rt::EnvKind>(m, "EnvKind")
         .value("CartPole3D", rt::EnvKind::CartPole3D)
-        .value("RoverPusher3D", rt::EnvKind::RoverPusher3D);
+        .value("RoverPusher3D", rt::EnvKind::RoverPusher3D)
+        .value("HalTejasFlight3D", rt::EnvKind::HalTejasFlight3D);
 
     nb::enum_<rt::PhysicsRegime>(m, "PhysicsRegime")
         .value("Nominal", rt::PhysicsRegime::Nominal)
@@ -58,6 +59,12 @@ NB_MODULE(_rt_core, m) {
         .def_rw("lateral_grip_coeff", &rt::PhysicsRegimeConfig::lateral_grip_coeff)
         .def_rw("velocity_friction_slope", &rt::PhysicsRegimeConfig::velocity_friction_slope)
         .def_rw("terrain_tilt_rad", &rt::PhysicsRegimeConfig::terrain_tilt_rad)
+        .def_rw("air_density", &rt::PhysicsRegimeConfig::air_density)
+        .def_rw("aero_drag_scale", &rt::PhysicsRegimeConfig::aero_drag_scale)
+        .def_rw("wind_x", &rt::PhysicsRegimeConfig::wind_x)
+        .def_rw("wind_y", &rt::PhysicsRegimeConfig::wind_y)
+        .def_rw("wind_z", &rt::PhysicsRegimeConfig::wind_z)
+        .def_rw("wind_gust_std", &rt::PhysicsRegimeConfig::wind_gust_std)
         .def_rw("enable_domain_randomization", &rt::PhysicsRegimeConfig::enable_domain_randomization)
         .def_rw("mass_scale_min", &rt::PhysicsRegimeConfig::mass_scale_min)
         .def_rw("mass_scale_max", &rt::PhysicsRegimeConfig::mass_scale_max)
@@ -107,6 +114,8 @@ NB_MODULE(_rt_core, m) {
         .def("num_threads", &rt::VecEnvRunner::num_threads)
         .def("set_physics_regime", &rt::VecEnvRunner::set_physics_regime, nb::arg("regime"))
         .def("physics_regime", &rt::VecEnvRunner::physics_regime, nb::rv_policy::reference_internal)
+        .def("set_command_flag", &rt::VecEnvRunner::set_command_flag,
+             nb::arg("env_idx"), nb::arg("flag_id"), nb::arg("value"))
         .def("reset",
              [](rt::VecEnvRunner& self, uint64_t seed) {
                  nb::gil_scoped_release release;

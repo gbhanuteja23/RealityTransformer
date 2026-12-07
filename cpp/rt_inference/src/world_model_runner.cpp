@@ -213,4 +213,100 @@ void OnnxWorldModelRunner::decode_rover_ghosts(
     }
 }
 
+void OnnxWorldModelRunner::decode_tejas_ghost(
+    const SceneSnapshot& gt_snapshot,
+    const WorldModelStepOutput& pred,
+    std::vector<GhostBodyPose>& ghosts_out) {
+    ghosts_out.clear();
+    if (pred.next_state_mean.size() < 28) {
+        return;
+    }
+
+    const float mean_epi_std =
+        std::accumulate(pred.next_state_epistemic_std.begin(), pred.next_state_epistemic_std.end(), 0.0f) /
+        static_cast<float>(std::max<size_t>(1, pred.next_state_epistemic_std.size()));
+
+    constexpr float kCgHeightM = 1.55f;
+    for (const auto& body : gt_snapshot.ground_truth) {
+        if (body.label == "hal_tejas") {
+            GhostBodyPose g{};
+            g.body_id = body.body_id;
+            g.pred_pos = {
+                pred.next_state_mean[0],
+                pred.next_state_mean[1] + kCgHeightM,
+                pred.next_state_mean[2] * 1000.0f
+            };
+            g.pred_quat = rot6d_to_canonical_quat(&pred.next_state_mean[3]);
+            g.epistemic_std = mean_epi_std;
+            ghosts_out.push_back(g);
+            break;
+        }
+    }
+}
+
+struct OnnxPolicyRunner::Impl {
+    Ort::Env env{ORT_LOGGING_LEVEL_WARNING, "RealityTransformerPilot"};
+    Ort::MemoryInfo mem_info = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
+    std::unique_ptr<Ort::Session> session;
+    size_t obs_dim = 0;
+    size_t act_dim = 0;
+
+    static constexpr const char* kInputNames[1] = {"state"};
+    static constexpr const char* kOutputNames[1] = {"action"};
+};
+
+OnnxPolicyRunner::OnnxPolicyRunner(const std::string& onnx_model_path, int intra_op_threads)
+    : impl_(std::make_unique<Impl>()) {
+    Ort::SessionOptions opts;
+    opts.SetIntraOpNumThreads(std::max(1, intra_op_threads));
+    opts.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
+
+#if defined(_WIN32)
+    const std::wstring wpath(onnx_model_path.begin(), onnx_model_path.end());
+    impl_->session = std::make_unique<Ort::Session>(impl_->env, wpath.c_str(), opts);
+#else
+    impl_->session = std::make_unique<Ort::Session>(impl_->env, onnx_model_path.c_str(), opts);
+#endif
+
+    const auto state_shape = impl_->session->GetInputTypeInfo(0).GetTensorTypeAndShapeInfo().GetShape();
+    const auto act_shape = impl_->session->GetOutputTypeInfo(0).GetTensorTypeAndShapeInfo().GetShape();
+    if (state_shape.size() != 2 || act_shape.size() != 2 || state_shape[1] <= 0 || act_shape[1] <= 0) {
+        throw std::runtime_error("Unexpected ONNX Policy input/output tensor rank or shape");
+    }
+    impl_->obs_dim = static_cast<size_t>(state_shape[1]);
+    impl_->act_dim = static_cast<size_t>(act_shape[1]);
+}
+
+OnnxPolicyRunner::~OnnxPolicyRunner() = default;
+
+size_t OnnxPolicyRunner::obs_dim() const noexcept {
+    return impl_->obs_dim;
+}
+
+size_t OnnxPolicyRunner::act_dim() const noexcept {
+    return impl_->act_dim;
+}
+
+std::vector<float> OnnxPolicyRunner::act(std::span<const float> state) const {
+    if (state.size() < impl_->obs_dim) {
+        throw std::invalid_argument("OnnxPolicyRunner::act state buffer smaller than obs_dim");
+    }
+    const std::array<int64_t, 2> s_shape{1, static_cast<int64_t>(impl_->obs_dim)};
+    auto s_tensor = Ort::Value::CreateTensor<float>(
+        impl_->mem_info, const_cast<float*>(state.data()), impl_->obs_dim,
+        s_shape.data(), s_shape.size());
+
+    std::array<Ort::Value, 1> inputs{std::move(s_tensor)};
+    auto outputs = impl_->session->Run(
+        Ort::RunOptions{nullptr},
+        Impl::kInputNames,
+        inputs.data(),
+        inputs.size(),
+        Impl::kOutputNames,
+        1);
+
+    const float* act_ptr = outputs[0].GetTensorData<float>();
+    return std::vector<float>(act_ptr, act_ptr + impl_->act_dim);
+}
+
 } // namespace rt

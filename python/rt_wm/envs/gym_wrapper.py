@@ -8,7 +8,7 @@ import gymnasium as gym
 import numpy as np
 
 from rt_wm import _rt_core
-from rt_wm.data.rotation6d import encode_rover_obs_np
+from rt_wm.data.rotation6d import encode_rover_obs_np, encode_tejas_obs_np
 
 
 def make_regime_config(regime: str = "nominal", randomize: bool = True) -> _rt_core.PhysicsRegimeConfig:
@@ -26,6 +26,8 @@ def parse_env_kind(env_name: str) -> _rt_core.EnvKind:
         return _rt_core.EnvKind.CartPole3D
     if key in ("rover_pusher3d", "rover", "rover_pusher"):
         return _rt_core.EnvKind.RoverPusher3D
+    if key in ("hal_tejas3d", "hal_tejas", "tejas", "hal_tejas_flight3d"):
+        return _rt_core.EnvKind.HalTejasFlight3D
     raise ValueError(f"Unknown environment name: {env_name!r}")
 
 
@@ -43,7 +45,9 @@ class RTVectorEnv:
     ) -> None:
         self.env_name = env_name.lower().strip()
         self.kind = parse_env_kind(self.env_name)
-        self.use_rot6d = use_rot6d and (self.kind == _rt_core.EnvKind.RoverPusher3D)
+        self.use_rot6d = use_rot6d and (
+            self.kind in (_rt_core.EnvKind.RoverPusher3D, _rt_core.EnvKind.HalTejasFlight3D)
+        )
 
         cfg = make_regime_config(regime, randomize=randomize)
         self.core = _rt_core.VecEnv(self.kind, num_envs=num_envs, num_threads=num_threads, regime=cfg)
@@ -57,7 +61,12 @@ class RTVectorEnv:
         self._terminated_view = self.core.terminated_view()
         self._truncated_view = self.core.truncated_view()
 
-        obs_dim = 34 if self.use_rot6d else self.spec.obs_dim
+        if self.use_rot6d and self.kind == _rt_core.EnvKind.RoverPusher3D:
+            obs_dim = 34
+        elif self.use_rot6d and self.kind == _rt_core.EnvKind.HalTejasFlight3D:
+            obs_dim = 28
+        else:
+            obs_dim = self.spec.obs_dim
         self.obs_dim = obs_dim
         self.act_dim = self.spec.act_dim
         self.single_observation_space = gym.spaces.Box(
@@ -75,11 +84,17 @@ class RTVectorEnv:
 
     def _encode(self, raw_obs: np.ndarray) -> np.ndarray:
         if self.use_rot6d:
-            return encode_rover_obs_np(raw_obs)
+            if self.kind == _rt_core.EnvKind.RoverPusher3D:
+                return encode_rover_obs_np(raw_obs)
+            if self.kind == _rt_core.EnvKind.HalTejasFlight3D:
+                return encode_tejas_obs_np(raw_obs)
         return raw_obs
 
     def set_regime(self, regime: str, randomize: bool = True) -> None:
         self.core.set_physics_regime(make_regime_config(regime, randomize=randomize))
+
+    def set_command_flag(self, flag_id: int, value: float, env_idx: int = -1) -> None:
+        self.core.set_command_flag(int(env_idx), int(flag_id), float(value))
 
     def reset(self, seed: int = 42) -> tuple[np.ndarray, dict[str, Any]]:
         self.core.reset(int(seed))

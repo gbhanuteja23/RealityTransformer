@@ -166,6 +166,40 @@ def decode_rover_obs_np(enc_obs: np.ndarray) -> np.ndarray:
     ).astype(np.float32)
 
 
+def encode_tejas_obs_np(raw_obs: np.ndarray) -> np.ndarray:
+    """Convert HalTejasFlight3D raw obs (..., 26) -> continuous 6D-rotation obs (..., 28).
+
+    Raw layout:
+      [0:3]   jet_pos (x_m, y_agl_m, z_km)
+      [3:7]   jet_quat (xyzw) --> replaced by [3:9] jet_rot6d
+      [7:26]  vel, ang_vel, wind, aero telemetry, mission signals --> [9:28]
+    """
+    raw_obs = np.asarray(raw_obs, dtype=np.float32)
+    r6_jet = quat_to_rot6d_np(raw_obs[..., 3:7])
+    return np.concatenate(
+        [
+            raw_obs[..., 0:3],
+            r6_jet,
+            raw_obs[..., 7:26],
+        ],
+        axis=-1,
+    ).astype(np.float32)
+
+
+def decode_tejas_obs_np(enc_obs: np.ndarray) -> np.ndarray:
+    """Convert encoded HalTejasFlight3D obs (..., 28) -> raw obs (..., 26) with canonical quat."""
+    enc_obs = np.asarray(enc_obs, dtype=np.float32)
+    q_jet = rot6d_to_quat_np(enc_obs[..., 3:9])
+    return np.concatenate(
+        [
+            enc_obs[..., 0:3],
+            q_jet,
+            enc_obs[..., 9:28],
+        ],
+        axis=-1,
+    ).astype(np.float32)
+
+
 def orthonormalize_rot6d_torch(r6: "torch.Tensor") -> "torch.Tensor":
     """Differentiable Gram-Schmidt normalization on (..., 6) tensor for stable autoregressive rollouts."""
     a1 = r6[..., 0:3]
@@ -185,6 +219,9 @@ def normalize_env_state_torch(state: "torch.Tensor", env_name: str) -> "torch.Te
             [state[..., 0:3], r_rot, state[..., 9:18], b_rot, state[..., 24:34]],
             dim=-1,
         )
+    if env_name in ("hal_tejas3d", "hal_tejas", "tejas") and state.shape[-1] == 28:
+        j_rot = orthonormalize_rot6d_torch(state[..., 3:9])
+        return torch.cat([state[..., 0:3], j_rot, state[..., 9:28]], dim=-1)
     if env_name == "cartpole3d" and state.shape[-1] == 10:
         sc = state[..., 5:7]
         sc_norm = sc / torch.clamp(torch.linalg.norm(sc, dim=-1, keepdim=True), min=1e-6)

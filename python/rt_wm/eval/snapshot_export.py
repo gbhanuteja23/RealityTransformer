@@ -9,7 +9,7 @@ from typing import Callable
 import numpy as np
 import torch
 
-from rt_wm.data.rotation6d import decode_rover_obs_np
+from rt_wm.data.rotation6d import decode_rover_obs_np, decode_tejas_obs_np
 from rt_wm.envs.gym_wrapper import RTVectorEnv
 
 
@@ -90,6 +90,23 @@ def export_ghost_comparison_trajectory(
                         "label": "target_block_ghost",
                         "pred_pos": [float(v) for v in raw_pred[13:16]],
                         "pred_quat": [float(v) for v in raw_pred[16:20]],
+                        "epistemic_std": std_scalar,
+                    }
+                )
+        elif env_name in ("hal_tejas3d", "hal_tejas", "tejas"):
+            raw_pred = decode_tejas_obs_np(pred_np) if pred_np.shape[-1] == 28 else pred_np
+            id_by_label = {b["label"]: b["body_id"] for b in gt_bodies}
+            if "hal_tejas" in id_by_label:
+                ghost_bodies.append(
+                    {
+                        "body_id": id_by_label["hal_tejas"],
+                        "label": "hal_tejas_ghost",
+                        "pred_pos": [
+                            float(raw_pred[0]),
+                            float(raw_pred[1]) + 1.55,
+                            float(raw_pred[2]) * 1000.0,
+                        ],
+                        "pred_quat": [float(v) for v in raw_pred[3:7]],
                         "epistemic_std": std_scalar,
                     }
                 )

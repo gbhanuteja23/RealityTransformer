@@ -117,3 +117,63 @@ def export_world_model_onnx(
         "max_abs_diff": max_diff,
         "per_output_max_diff": max_diffs,
     }
+
+
+class _DeterministicPolicyWrapper(nn.Module):
+    """Wraps a SquashedGaussianActor into a deterministic state -> tanh(mean) graph for ONNX."""
+
+    def __init__(self, actor: nn.Module) -> None:
+        super().__init__()
+        self.actor = actor
+
+    def forward(self, state: torch.Tensor) -> torch.Tensor:
+        mean, _ = self.actor(state)
+        return torch.tanh(mean)
+
+
+def export_sac_pilot_onnx(
+    actor: nn.Module,
+    onnx_path: str | Path,
+    obs_dim: int,
+    act_dim: int,
+    atol: float = 1e-4,
+) -> dict[str, Any]:
+    """Export a trained SAC SquashedGaussianActor deterministic policy to opset-17 ONNX."""
+    onnx_path = Path(onnx_path)
+    onnx_path.parent.mkdir(parents=True, exist_ok=True)
+
+    orig_device = next(actor.parameters()).device
+    wrapper = _DeterministicPolicyWrapper(actor.to("cpu").eval()).eval()
+    dummy_state = torch.randn(4, obs_dim, dtype=torch.float32)
+
+    torch.onnx.export(
+        wrapper,
+        (dummy_state,),
+        str(onnx_path),
+        export_params=True,
+        opset_version=17,
+        do_constant_folding=True,
+        input_names=["state"],
+        output_names=["action"],
+        dynamic_axes={"state": {0: "batch"}, "action": {0: "batch"}},
+        dynamo=False,
+    )
+
+    onnx_model = onnx.load(str(onnx_path))
+    onnx.checker.check_model(onnx_model)
+
+    rng = np.random.default_rng(2027)
+    test_state = rng.normal(0.0, 0.5, size=(8, obs_dim)).astype(np.float32)
+    with torch.no_grad():
+        pt_act = wrapper(torch.from_numpy(test_state)).numpy()
+
+    sess = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
+    ort_act = sess.run(None, {"state": test_state})[0]
+    max_diff = float(np.max(np.abs(pt_act - ort_act)))
+    if max_diff > atol:
+        raise AssertionError(f"Pilot ONNX parity failed: max_abs_diff={max_diff:.3e} > {atol:.3e}")
+    if ort_act.shape != (8, act_dim):
+        raise AssertionError(f"Unexpected pilot ONNX output shape {ort_act.shape}")
+
+    actor.to(orig_device)
+    return {"onnx_path": str(onnx_path), "max_abs_diff": max_diff}

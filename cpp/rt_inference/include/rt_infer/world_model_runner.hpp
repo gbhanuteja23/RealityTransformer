@@ -55,6 +55,33 @@ public:
         const WorldModelStepOutput& pred,
         std::vector<GhostBodyPose>& ghosts_out);
 
+    // Decode a 28-D continuous 6D-rotation HalTejasFlight3D prediction into a canonical GhostBodyPose
+    // (restoring z = z_km * 1000.0 and y = y_agl + kCgHeightM).
+    static void decode_tejas_ghost(
+        const SceneSnapshot& gt_snapshot,
+        const WorldModelStepOutput& pred,
+        std::vector<GhostBodyPose>& ghosts_out);
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
+
+// Standalone C++20 ONNX Runtime deterministic RL pilot runner (CPU EP, zero VRAM).
+// Expects input tensor "state" [B, obs_dim] and output tensor "action" [B, act_dim].
+class OnnxPolicyRunner {
+public:
+    explicit OnnxPolicyRunner(const std::string& onnx_model_path, int intra_op_threads = 2);
+    ~OnnxPolicyRunner();
+
+    OnnxPolicyRunner(const OnnxPolicyRunner&) = delete;
+    OnnxPolicyRunner& operator=(const OnnxPolicyRunner&) = delete;
+
+    [[nodiscard]] size_t obs_dim() const noexcept;
+    [[nodiscard]] size_t act_dim() const noexcept;
+
+    [[nodiscard]] std::vector<float> act(std::span<const float> state) const;
+
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
