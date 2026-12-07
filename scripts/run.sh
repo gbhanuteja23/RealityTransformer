@@ -76,6 +76,18 @@ case "${CMD}" in
             "$@"
         ;;
 
+    studio-tejas)
+        ensure_binaries
+        echo "[Studio] Launching HAL Tejas 6-DOF Airbase Takeoff/Landing + C++ ONNX Pilot & World Model..."
+        run_interactive_gl "${BIN_DIR}/RealityTransformer" \
+            --scene hal_tejas_live \
+            --onnx "${EXAMPLES_DIR}/hal_tejas_hifi_wm.onnx" \
+            --pilot "${EXAMPLES_DIR}/hal_tejas_pilot.onnx" \
+            --regime hifi \
+            --mode raster \
+            "$@"
+        ;;
+
     studio-replay)
         ensure_binaries
         echo "[Studio] Launching Offline Compute Path-Traced Replay (ghost_trajectory_hifi.json)..."
@@ -134,6 +146,13 @@ case "${CMD}" in
         echo "[Render] Saved: ${OUT_PPM}"
         ;;
 
+    train-tejas)
+        echo "[Train] Training HAL Tejas 6-DOF SAC Pilot + Stage 1/2 World Models on CUDA..."
+        MPLCONFIGDIR=/tmp/rt_mpl "${VENV_PY}" -u -m rt_wm.cli.train_hal_tejas \
+            --device cuda --out "${REPO_ROOT}/runs/hal_tejas" "$@"
+        echo "[Train] Staged HAL Tejas ONNX pilot & World Models into build/bin/examples/."
+        ;;
+
     train-worldmodel)
         echo "[Train] Running full Stage 1 (CartPole3D + RoverPusher3D) & Stage 2 Hi-Fi Residual pipeline on CUDA..."
         MPLCONFIGDIR=/tmp/rt_mpl "${VENV_PY}" -u -m rt_wm.cli.run_v1_pipeline \
@@ -182,10 +201,14 @@ RealityTransformer Launcher (scripts/run.sh / run.ps1)
 
 Commands:
   studio            Launch interactive OpenGL 4.6 Studio (Live Jolt Hi-Fi + C++ ONNX Ghost)
+  studio-tejas      Launch HAL Tejas 6-DOF Fighter Jet Takeoff/Landing + ONNX Pilot & Ghost
   studio-replay     Launch interactive Studio scrubbing ghost_trajectory_hifi.json (PathTraced)
   studio-cornell    Launch interactive Cornell Box Compute Path Tracer
   studio-showcase   Launch interactive PBR Showcase Compute Path Tracer
+  studio-stage      Launch OpenUSD (.usda) Stage + Python UDP State Bridge
+  demo-bridge       Stream live Z-up Python poses into Studio over UDP :5555
   render-showcase   Render headless Compute Path-Traced PPM from build/bin/examples/
+  train-tejas       Train HAL Tejas 6-DOF SAC Pilot + Stage 1/2 World Models on RTX 5060
   train-worldmodel  Train full Stage 1 + Stage 2 World Models on RTX 5060 & refresh build/bin/examples/
   train-cartpole    Train Stage 1 CartPole3D World Model on RTX 5060
   train-rover       Train Stage 1 + Stage 2 Hi-Fi Residual RoverPusher3D World Model on RTX 5060

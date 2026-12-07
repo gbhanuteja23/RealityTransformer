@@ -487,8 +487,14 @@ void ImGuiLayer::BeginDockSpace() {
                 if (m_StageMenu.onLoadSampleZUpRobotics && ImGui::MenuItem("Z-Up Robotics Test (Z-up .usda)")) {
                     m_StageMenu.onLoadSampleZUpRobotics();
                 }
+                if (m_StageMenu.onLoadSampleHalTejasAirbase && ImGui::MenuItem("HAL Tejas Airbase (Y-up .usda)")) {
+                    m_StageMenu.onLoadSampleHalTejasAirbase();
+                }
                 ImGui::Separator();
-                if (m_StageMenu.onLoadBuiltinLiveWM && ImGui::MenuItem("Live Jolt + ONNX World Model")) {
+                if (m_StageMenu.onLoadBuiltinHalTejasLive && ImGui::MenuItem("HAL Tejas Flight (Live Jolt + ONNX)")) {
+                    m_StageMenu.onLoadBuiltinHalTejasLive();
+                }
+                if (m_StageMenu.onLoadBuiltinLiveWM && ImGui::MenuItem("RoverPusher3D (Live Jolt + ONNX)")) {
                     m_StageMenu.onLoadBuiltinLiveWM();
                 }
                 if (m_StageMenu.onLoadBuiltinCornell && ImGui::MenuItem("Cornell Box (Path Traced)")) {

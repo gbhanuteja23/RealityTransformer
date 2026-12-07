@@ -5,9 +5,11 @@
 
 .EXAMPLE
     .\run.ps1 studio              # Launch live Jolt Hi-Fi + C++ ONNX Ghost Studio (WSLg NVIDIA GPU)
+    .\run.ps1 studio-tejas        # Launch HAL Tejas 6-DOF Airbase Takeoff/Landing + ONNX Pilot & Ghost
     .\run.ps1 studio-replay       # Launch Compute Path-Traced Replay of ghost_trajectory_hifi.json
     .\run.ps1 studio-cornell      # Launch Cornell Box Compute Path Tracer
     .\run.ps1 render-showcase     # Render headless path-traced showcase PPM to build\bin\examples\
+    .\run.ps1 train-tejas         # Train HAL Tejas SAC Pilot + Stage 1/2 World Models on RTX 5060 CUDA
     .\run.ps1 train-worldmodel    # Train full Stage 1 + Stage 2 World Models on RTX 5060 CUDA
     .\run.ps1 train-cartpole      # Train CartPole3D World Model on RTX 5060 CUDA
     .\run.ps1 train-rover         # Train RoverPusher3D Nominal + Stage 2 Hi-Fi Residual World Model
@@ -21,12 +23,14 @@ param(
     [ValidateSet(
         "help",
         "studio",
+        "studio-tejas",
         "studio-replay",
         "studio-cornell",
         "studio-showcase",
         "studio-stage",
         "demo-bridge",
         "render-showcase",
+        "train-tejas",
         "train-worldmodel",
         "train-cartpole",
         "train-rover",

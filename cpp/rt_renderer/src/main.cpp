@@ -62,6 +62,7 @@ struct CLIOptions {
     std::string modeArg = "pathtraced";
     std::string screenshotArg;
     std::string onnxArg;
+    std::string pilotArg;
     std::string replayArg;
     std::string regimeArg = "hifi";
     std::string layoutIniArg;
@@ -107,10 +108,11 @@ void PrintUsage() {
         << "  --width <W>            Viewport width (default: 1280)\n"
         << "  --height <H>           Viewport height (default: 720)\n"
         << "  --samples <S>          Path-tracer samples per frame (default: 2)\n"
-        << "  --scene <name>         cornell | pbr_showcase | worldmodel_live | worldmodel_replay\n"
+        << "  --scene <name>         cornell | pbr_showcase | worldmodel_live | hal_tejas_live | worldmodel_replay\n"
         << "  --stage <path.usda>    Load an OpenUSD (.usda) stage directly into Viewport\n"
         << "  --mode <mode>          pathtraced | raster | albedo | normal | heatmap\n"
-        << "  --onnx <path>          ONNX World Model path (for worldmodel_live)\n"
+        << "  --onnx <path>          ONNX World Model path (for worldmodel_live / hal_tejas_live)\n"
+        << "  --pilot <path>         ONNX Neural Pilot path (for hal_tejas_live)\n"
         << "  --replay <path>        Ghost trajectory JSON path (for worldmodel_replay)\n"
         << "  --regime <r>           nominal | hifi (for worldmodel_live, default: hifi)\n"
         << "  --bridge-host <ip>     Python State Bridge UDP bind host (default: 127.0.0.1; use 0.0.0.0 for WSL2<->Windows)\n"
@@ -174,7 +176,7 @@ CLIOptions ParseCLI(int argc, char** argv) {
                 opts.samplesPerFrame = static_cast<uint32_t>(v);
             }
         } else if (arg == "--scene" || arg == "--mode" || arg == "--screenshot" ||
-                   arg == "--onnx" || arg == "--replay" || arg == "--regime" ||
+                   arg == "--onnx" || arg == "--pilot" || arg == "--replay" || arg == "--regime" ||
                    arg == "--layout-ini" || arg == "--stage" || arg == "--bridge-host") {
             if (i + 1 >= argc) {
                 opts.parseError = true;
@@ -186,6 +188,7 @@ CLIOptions ParseCLI(int argc, char** argv) {
             else if (arg == "--mode") opts.modeArg = val;
             else if (arg == "--screenshot") opts.screenshotArg = val;
             else if (arg == "--onnx") opts.onnxArg = val;
+            else if (arg == "--pilot") opts.pilotArg = val;
             else if (arg == "--replay") opts.replayArg = val;
             else if (arg == "--regime") opts.regimeArg = val;
             else if (arg == "--layout-ini") opts.layoutIniArg = val;
@@ -421,6 +424,16 @@ protected:
             loaded = m_WorldModel.InitLive(m_Scene, m_CLI.onnxArg, hiFi, 2026ULL);
             m_PlayingWM = true;
             stageLabel = "RoverPusher3D (Live)";
+        } else if (sceneLower == "hal_tejas_live" || sceneLower == "hal_tejas") {
+            const bool hiFi = (m_CLI.regimeArg != "nominal");
+            loaded = m_WorldModel.InitHalTejasLive(
+                m_Scene,
+                ResolveTejasOnnxPath(m_CLI.onnxArg, "hal_tejas_hifi_wm.onnx"),
+                ResolveTejasOnnxPath(m_CLI.pilotArg, "hal_tejas_pilot.onnx"),
+                hiFi,
+                2026ULL);
+            m_PlayingWM = true;
+            stageLabel = "HAL_Tejas_6DOF (Live)";
         } else if (sceneLower == "worldmodel_replay") {
             loaded = m_WorldModel.InitReplay(m_Scene, m_CLI.replayArg);
             m_PlayingWM = false; // Accumulate clean high-SPP path-traced samples on target frame
@@ -489,6 +502,23 @@ protected:
             stageCb.onLoadSampleZUpRobotics = [this]() {
                 LoadUsdaIntoViewport(m_StagesDir / "zup_robotics_test.usda");
             };
+            stageCb.onLoadSampleHalTejasAirbase = [this]() {
+                LoadUsdaIntoViewport(m_StagesDir / "hal_tejas_airbase.usda");
+            };
+            stageCb.onLoadBuiltinHalTejasLive = [this]() {
+                const bool hiFi = (m_CLI.regimeArg != "nominal");
+                if (m_WorldModel.InitHalTejasLive(
+                        m_Scene,
+                        ResolveTejasOnnxPath(m_CLI.onnxArg, "hal_tejas_hifi_wm.onnx"),
+                        ResolveTejasOnnxPath(m_CLI.pilotArg, "hal_tejas_pilot.onnx"),
+                        hiFi,
+                        2026ULL)) {
+                    m_PlayingWM = true;
+                    m_StageManager.CaptureStageFromScene(m_Scene, "HAL_Tejas_6DOF (Live)");
+                    m_StagePanel.ClearSelection();
+                    m_Scene.camera.SetViewportSize(m_ViewportRenderer->GetWidth(), m_ViewportRenderer->GetHeight());
+                }
+            };
             stageCb.onLoadBuiltinLiveWM = [this]() {
                 const bool hiFi = (m_CLI.regimeArg != "nominal");
                 if (m_WorldModel.InitLive(m_Scene, m_CLI.onnxArg, hiFi, 2026ULL)) {
@@ -554,7 +584,29 @@ protected:
         if (!m_CLI.headless && !m_StageFileDialog.IsOpen()) {
             Input::SetViewportHovered(m_ViewportPanel.IsHovered());
             Input::SetViewportFocused(m_ViewportPanel.IsFocused());
-            if (m_ViewportPanel.IsHovered() || m_ViewportPanel.IsFocused() || Input::IsCursorCaptured()) {
+
+            const bool isTejasLive =
+                !m_StageManager.IsExternalUsdaActive() &&
+                m_WorldModel.GetMode() == WorldModelMode::LiveSimulation &&
+                m_WorldModel.GetSceneKind() == WorldModelSceneKind::HalTejasFlight3D;
+
+            // Hotkey L toggles Command Landing / Go-Around in HAL Tejas Live mode
+            const bool typingText = (ImGui::GetCurrentContext() != nullptr) && ImGui::GetIO().WantTextInput;
+            const bool lDown = !typingText && Input::IsKeyDown(GLFW_KEY_L);
+            if (isTejasLive && lDown && !m_PrevLandingHotkeyDown) {
+                m_WorldModel.SetLandingCommand(!m_WorldModel.IsLandingCommanded());
+            }
+            m_PrevLandingHotkeyDown = lDown;
+
+            if (isTejasLive && m_WorldModel.IsManualControl() && !typingText) {
+                const float pitch = (Input::IsKeyDown(GLFW_KEY_S) ? 1.0f : 0.0f) - (Input::IsKeyDown(GLFW_KEY_W) ? 1.0f : 0.0f);
+                const float roll = (Input::IsKeyDown(GLFW_KEY_D) ? 1.0f : 0.0f) - (Input::IsKeyDown(GLFW_KEY_A) ? 1.0f : 0.0f);
+                const float yaw = (Input::IsKeyDown(GLFW_KEY_E) ? 1.0f : 0.0f) - (Input::IsKeyDown(GLFW_KEY_Q) ? 1.0f : 0.0f);
+                const float thrDelta = ((Input::IsKeyDown(GLFW_KEY_LEFT_SHIFT) ? 1.0f : 0.0f) -
+                                        (Input::IsKeyDown(GLFW_KEY_LEFT_CONTROL) ? 1.0f : 0.0f)) * deltaTime * 0.8f;
+                m_WorldModel.SetManualFlightInputs(thrDelta, pitch, roll, yaw);
+            } else if ((!isTejasLive || m_WorldModel.GetFlightCameraMode() == FlightCameraMode::FreeFly) &&
+                       (m_ViewportPanel.IsHovered() || m_ViewportPanel.IsFocused() || Input::IsCursorCaptured())) {
                 m_Scene.camera.UpdateFromInput(deltaTime, true);
             }
         }
@@ -563,6 +615,12 @@ protected:
             m_WorldModel.GetMode() == WorldModelMode::LiveSimulation) {
             m_WorldModel.StepLive(m_Scene);
             m_StageManager.SyncLiveTransformsFromScene(m_Scene);
+        }
+
+        if (!m_StageManager.IsExternalUsdaActive() &&
+            m_WorldModel.GetMode() == WorldModelMode::LiveSimulation &&
+            m_WorldModel.GetSceneKind() == WorldModelSceneKind::HalTejasFlight3D) {
+            m_WorldModel.UpdateFlightCamera(m_Scene, deltaTime);
         }
 
         if (!m_CLI.headless) {
@@ -653,6 +711,29 @@ protected:
     }
 
 private:
+    std::filesystem::path ResolveTejasOnnxPath(const std::string& explicitArg, const std::string& defaultName) const {
+        std::error_code ec;
+        if (!explicitArg.empty() && std::filesystem::exists(explicitArg, ec)) {
+            // Avoid accidentally feeding a RoverPusher3D model into HAL Tejas when switching from Stage menu
+            const std::string fname = std::filesystem::path(explicitArg).filename().string();
+            if (fname.find("tejas") != std::string::npos || fname.find("Tejas") != std::string::npos) {
+                return explicitArg;
+            }
+        }
+        const std::filesystem::path exeDir = std::filesystem::path(m_CLI.layoutIniArg).parent_path();
+        const std::array<std::filesystem::path, 3> candidates = {
+            exeDir / "examples" / defaultName,
+            std::filesystem::current_path(ec) / "build" / "bin" / "examples" / defaultName,
+            std::filesystem::current_path(ec) / "runs" / "hal_tejas" / defaultName
+        };
+        for (const auto& c : candidates) {
+            if (!c.empty() && std::filesystem::exists(c, ec)) {
+                return c;
+            }
+        }
+        return {};
+    }
+
     void LoadUsdaIntoViewport(const std::filesystem::path& path) {
         m_PlayingWM = false;
         if (m_StageManager.LoadStageFromUsda(m_Scene, path)) {
@@ -682,6 +763,7 @@ private:
     RealityTransformer::RenderMode m_RenderMode = RealityTransformer::RenderMode::PathTraced;
     RealityTransformer::PathTracerSettings m_PTSettings{};
     bool m_PlayingWM = false;
+    bool m_PrevLandingHotkeyDown = false;
     double m_ElapsedWallSec = 0.0;
     float m_LastFrameMs = 16.67f;
     float m_LastFPS = 60.0f;

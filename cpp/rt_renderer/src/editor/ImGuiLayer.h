@@ -17,7 +17,9 @@ struct StageMenuCallbacks {
     std::function<void()> onNewEmptyStage;
     std::function<void()> onLoadSampleRoverArena;
     std::function<void()> onLoadSampleZUpRobotics;
+    std::function<void()> onLoadSampleHalTejasAirbase;
     std::function<void()> onLoadBuiltinLiveWM;
+    std::function<void()> onLoadBuiltinHalTejasLive;
     std::function<void()> onLoadBuiltinCornell;
     std::function<bool()> isStateBridgeRunning;
     std::function<std::string()> getStateBridgeEndpoint;

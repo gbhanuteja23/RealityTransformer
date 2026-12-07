@@ -251,6 +251,8 @@ set(RT_DEFAULT_LAYOUT_INI "${CMAKE_CURRENT_SOURCE_DIR}/src/editor/studio_layout.
 set(RT_UI_FONT_FILE "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/Roboto-Medium.ttf")
 set(RT_UI_ICONS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons")
 set(RT_UI_STAGES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets/stages")
+set(RT_UI_MODELS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets/models")
+set(RT_UI_AIRBASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets/airbase")
 if(NOT CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     if(WIN32)
         set(RT_STAGE_BIN_DIR "${CMAKE_SOURCE_DIR}/build/bin/win64")
@@ -269,9 +271,11 @@ add_custom_command(TARGET RealityTransformer POST_BUILD
         "-DUI_FONT=${RT_UI_FONT_FILE}"
         "-DUI_ICONS_DIR=${RT_UI_ICONS_DIR}"
         "-DUI_STAGES_DIR=${RT_UI_STAGES_DIR}"
+        "-DUI_MODELS_DIR=${RT_UI_MODELS_DIR}"
+        "-DUI_AIRBASE_DIR=${RT_UI_AIRBASE_DIR}"
         "-DSTAGE_DIR=${RT_STAGE_BIN_DIR}"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/StageStudioOutput.cmake"
-    COMMENT "Staging RealityTransformer binary, UI font, brand icons, sample .usda stages, and studio_layout.ini"
+    COMMENT "Staging RealityTransformer binary, UI font, brand icons, sample .usda stages, HAL Tejas/airbase assets, and studio_layout.ini"
 )
 
 # ------------------------------------------------------------------------------
