@@ -1,0 +1,195 @@
+#usda 1.0
+(
+    defaultPrim = "AirbaseWorld"
+    metersPerUnit = 1
+    upAxis = "Y"
+    doc = "RealityTransformer HAL Tejas 6-DOF Fighter Jet Airbase OpenUSD Stage"
+)
+
+def Xform "AirbaseWorld"
+{
+    def Scope "Materials"
+    {
+        def Material "RunwayAsphaltMat" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:staticFriction = 0.65
+            float physics:dynamicFriction = 0.60
+            float physics:restitution = 0.02
+            token outputs:surface.connect = </AirbaseWorld/Materials/RunwayAsphaltMat/PBRShader.outputs:surface>
+
+            def Shader "PBRShader"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.18, 0.19, 0.21)
+                float inputs:roughness = 0.78
+                float inputs:metallic = 0.02
+                token outputs:surface
+            }
+        }
+
+        def Material "AirfieldGrassMat" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:staticFriction = 0.85
+            float physics:dynamicFriction = 0.80
+            float physics:restitution = 0.05
+            token outputs:surface.connect = </AirbaseWorld/Materials/AirfieldGrassMat/PBRShader.outputs:surface>
+
+            def Shader "PBRShader"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.20, 0.30, 0.16)
+                float inputs:roughness = 0.92
+                float inputs:metallic = 0.0
+                token outputs:surface
+            }
+        }
+
+        def Material "ConcreteHangarMat"
+        {
+            token outputs:surface.connect = </AirbaseWorld/Materials/ConcreteHangarMat/PBRShader.outputs:surface>
+
+            def Shader "PBRShader"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.58, 0.60, 0.58)
+                float inputs:roughness = 0.72
+                float inputs:metallic = 0.08
+                token outputs:surface
+            }
+        }
+
+        def Material "TejasAirframeMat"
+        {
+            token outputs:surface.connect = </AirbaseWorld/Materials/TejasAirframeMat/PBRShader.outputs:surface>
+
+            def Shader "PBRShader"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.52, 0.56, 0.60)
+                float inputs:roughness = 0.38
+                float inputs:metallic = 0.65
+                token outputs:surface
+            }
+        }
+
+        def Material "PapiEmissiveMat"
+        {
+            token outputs:surface.connect = </AirbaseWorld/Materials/PapiEmissiveMat/PBRShader.outputs:surface>
+
+            def Shader "PBRShader"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (1.0, 0.92, 0.80)
+                color3f inputs:emissiveColor = (1.0, 0.90, 0.70)
+                float inputs:roughness = 0.2
+                token outputs:surface
+            }
+        }
+    }
+
+    def Cube "AirfieldTerrain" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+    )
+    {
+        double size = 2
+        double3 xformOp:translate = (0, -0.55, 2100)
+        float3 xformOp:scale = (600, 0.5, 2600)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        rel material:binding = </AirbaseWorld/Materials/AirfieldGrassMat>
+        rel material:binding:physics = </AirbaseWorld/Materials/AirfieldGrassMat>
+    }
+
+    def Cube "MainRunway_09" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+    )
+    {
+        double size = 2
+        double3 xformOp:translate = (0, -0.04, 2130)
+        float3 xformOp:scale = (24, 0.04, 2250)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        rel material:binding = </AirbaseWorld/Materials/RunwayAsphaltMat>
+        rel material:binding:physics = </AirbaseWorld/Materials/RunwayAsphaltMat>
+    }
+
+    def Cube "TaxiwayApron" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double size = 2
+        double3 xformOp:translate = (-78, -0.03, 180)
+        float3 xformOp:scale = (42, 0.03, 240)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        rel material:binding = </AirbaseWorld/Materials/ConcreteHangarMat>
+    }
+
+    def Cube "ATC_ControlTower_Shaft" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+    )
+    {
+        double size = 2
+        double3 xformOp:translate = (-85, 14, 240)
+        float3 xformOp:scale = (5.5, 14, 5.5)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        rel material:binding = </AirbaseWorld/Materials/ConcreteHangarMat>
+    }
+
+    def Cube "ATC_ControlTower_Cab" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double size = 2
+        double3 xformOp:translate = (-85, 30.5, 240)
+        float3 xformOp:scale = (7.5, 3.0, 7.5)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        rel material:binding = </AirbaseWorld/Materials/TejasAirframeMat>
+    }
+
+    def Cube "FighterHangar_Alpha" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+    )
+    {
+        double size = 2
+        double3 xformOp:translate = (-110, 6.5, 80)
+        float3 xformOp:scale = (18, 6.5, 22)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        rel material:binding = </AirbaseWorld/Materials/ConcreteHangarMat>
+    }
+
+    def Cube "FighterHangar_Bravo" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "MaterialBindingAPI"]
+    )
+    {
+        double size = 2
+        double3 xformOp:translate = (-110, 6.5, 150)
+        float3 xformOp:scale = (18, 6.5, 22)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        rel material:binding = </AirbaseWorld/Materials/ConcreteHangarMat>
+    }
+
+    def Sphere "PAPI_Light_0" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double radius = 0.8
+        double3 xformOp:translate = (-30, 0.9, 120)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        rel material:binding = </AirbaseWorld/Materials/PapiEmissiveMat>
+    }
+
+    def Cube "HAL_Tejas_Mk1A" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsCollisionAPI", "PhysicsMassAPI", "MaterialBindingAPI"]
+    )
+    {
+        double size = 2
+        float physics:mass = 8500
+        double3 xformOp:translate = (0, 1.55, 0)
+        float3 xformOp:scale = (4.1, 1.55, 6.45)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        rel material:binding = </AirbaseWorld/Materials/TejasAirframeMat>
+        rel material:binding:physics = </AirbaseWorld/Materials/RunwayAsphaltMat>
+    }
+}
