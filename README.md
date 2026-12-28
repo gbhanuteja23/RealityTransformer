@@ -167,6 +167,12 @@ Prebuilt WSL2 binaries, ONNX Runtime shared libraries, and trained example World
                  - Live Ground-Truth vs. Uncertainty-Tinted Ghost World Model & Path-Traced Replay
 ```
 
+### PyTorch Probabilistic World Model & Stage 2 Residual Adaptation Architecture
+
+![RealityTransformer PyTorch Probabilistic World Model Architecture](docs/images/pytorch_world_model_architecture.png)
+
+*End-to-end PyTorch World Model pipeline: zero-copy Jolt `VecEnvRunner` rollouts (`nanobind`), continuous 6D rotation manifold encoding, embedded `RunningNormalizer`, single-kernel vectorized $K=5$ `EnsembleLinear` (`torch.bmm`) trained with Gaussian NLL + multi-step autoregressive rollout curriculum, zero-initialized Stage 2 High-Fidelity Residual Physics Adapter ($f_{\text{hi-fi}} = f_{\text{base}}^{\text{frozen}} + f_{\text{res}}$), differentiable Gram-Schmidt $\text{SO}(3)$ projection, and opset-17 ONNX deployment on C++ CPU EP (`0.17–0.19 ms/step`, `0 MiB` VRAM overhead).*
+
 ---
 
 ## Key Components & Engineering Highlights
